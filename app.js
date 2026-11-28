@@ -9,6 +9,9 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
     let track = "japanese";
     let pace = "medium";
     let questions = [];
+    let sessionQuestionPrompts = new Set();
+    let lastQuestionText = "";
+    let lastQuestionCategory = "";
     let questionIndex = 0;
     let score = 0;
     let answeredCount = 0;
@@ -72,43 +75,72 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
     function randomItem(items) {
       return items[Math.floor(Math.random() * items.length)];
     }
-    function getJapaneseQuestion() {
-      const level = currentLevel().slice(0, 2);
-      const selectedCategory = japaneseCategory.value;
-      const category = selectedCategory === "mixed"
-        ? randomItem(["kanji", "grammar", "vocabulary"])
-        : selectedCategory;
+    function chooseQuestion(candidates) {
+      const unseen = candidates.filter((question) => !sessionQuestionPrompts.has(question[0]));
+      if (unseen.length) return randomItem(unseen);
+      const alternatives = candidates.filter((question) => question[0] !== lastQuestionText);
+      return randomItem(alternatives.length ? alternatives : candidates);
+    }
+    function getJapaneseQuestions(category, level) {
       if (category === "grammar") {
-        return [...randomItem(japaneseGrammarBank[level]), category];
+        return japaneseGrammarBank[level].map((question) => [...question, category]);
       }
 
       const words = japaneseWordBank[level];
-      const word = randomItem(words);
       const answerIndex = category === "kanji" ? 1 : 2;
-      const correctAnswer = word[answerIndex];
-      const answers = [correctAnswer, ...words
-        .filter((entry) => entry !== word)
-        .map((entry) => entry[answerIndex])
-        .sort(() => Math.random() - .5)
-        .slice(0, 3)]
-        .sort(() => Math.random() - .5);
-      const correct = answers.indexOf(correctAnswer);
-      if (category === "kanji") {
-        return [`「${word[0]}」の読み方はどれですか？`, "Choose the correct reading.", answers, correct, `${word[0]} is read ${word[1]} and means “${word[2]}.”`, category];
-      }
-      return [`「${word[0]}」means what in English?`, "Choose the closest meaning.", answers, correct, `${word[0]} (${word[1]}) means “${word[2]}.”`, category];
+      return words.map((word) => {
+        const correctAnswer = word[answerIndex];
+        const answers = [correctAnswer, ...words
+          .filter((entry) => entry !== word)
+          .map((entry) => entry[answerIndex])
+          .sort(() => Math.random() - .5)
+          .slice(0, 3)]
+          .sort(() => Math.random() - .5);
+        const correct = answers.indexOf(correctAnswer);
+        if (category === "kanji") {
+          return [`「${word[0]}」の読み方はどれですか？`, "Choose the correct reading.", answers, correct, `${word[0]} is read ${word[1]} and means “${word[2]}.”`, category];
+        }
+        return [`「${word[0]}」means what in English?`, "Choose the closest meaning.", answers, correct, `${word[0]} (${word[1]}) means “${word[2]}.”`, category];
+      });
+    }
+    function getJapaneseQuestion() {
+      const level = currentLevel().slice(0, 2);
+      const selectedCategory = japaneseCategory.value;
+      const categories = selectedCategory === "mixed"
+        ? ["kanji", "grammar", "vocabulary"].filter((category) => category !== lastQuestionCategory)
+        : [selectedCategory];
+      const candidateSets = categories.map((category) => ({
+        category,
+        questions: getJapaneseQuestions(category, level)
+      }));
+      const unseenSets = candidateSets.filter(({ questions: candidates }) =>
+        candidates.some((question) => !sessionQuestionPrompts.has(question[0]))
+      );
+      const selectedSet = randomItem(unseenSets.length ? unseenSets : candidateSets);
+      return chooseQuestion(selectedSet.questions);
     }
     function getNextQuestion() {
-      if (track === "japanese") return getJapaneseQuestion();
-      const source = track === "programming" && codingBanks[codingSelect.value]
-        ? codingBanks[codingSelect.value][levelGroup()]
-        : bank[track][levelGroup()];
-      const question = randomItem(source);
-      return [question[0], question[1], question[2].slice(), question[3], question[4], question[5]];
+      let question;
+      if (track === "japanese") {
+        question = getJapaneseQuestion();
+      } else {
+        const source = track === "programming" && codingBanks[codingSelect.value]
+          ? codingBanks[codingSelect.value][levelGroup()]
+          : bank[track][levelGroup()];
+        question = chooseQuestion(source);
+      }
+      const nextQuestion = [question[0], question[1], question[2].slice(), question[3], question[4], question[5]];
+      sessionQuestionPrompts.add(nextQuestion[0]);
+      lastQuestionText = nextQuestion[0];
+      lastQuestionCategory = nextQuestion[5] || "";
+      return nextQuestion;
     }
     function startSession() {
       unlimited = $("#count-select").value === "unlimited";
       const count = Number($("#count-select").value);
+      sessionQuestionPrompts = new Set();
+      lastQuestionText = "";
+      lastQuestionCategory = "";
       questions = unlimited ? [] : Array.from({ length: count }, () => getNextQuestion());
       questionIndex = 0;
       score = 0;
