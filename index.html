@@ -26,15 +26,24 @@
     </div>
     <div class="login-main">
       <form class="login-card" id="login-form">
-        <div class="eyebrow">WELCOME BACK</div>
-        <h2>Sign in to SkillLab</h2>
-        <p class="login-subtitle">Use a local profile to keep your progress together.</p>
+        <div class="eyebrow" id="login-eyebrow">WELCOME BACK</div>
+        <h2 id="login-title">Sign in to SkillLab</h2>
+        <p class="login-subtitle" id="login-subtitle">Use a local profile to keep your progress together.</p>
+        <div id="registration-fields" hidden>
+          <label for="register-name">Display name</label>
+          <input id="register-name" type="text" autocomplete="name" maxlength="60" placeholder="Your name" required>
+        </div>
         <label for="login-email">Email address</label>
         <input id="login-email" type="email" autocomplete="email" placeholder="you@example.com" required>
-        <label for="login-password">Password</label>
-        <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter any password" required>
-        <button class="primary login-submit" type="submit">Continue to SkillLab&nbsp; →</button>
-        <p class="login-disclaimer">Local demo only: this app has no authentication server. Any valid email and non-empty password can enter; passwords are never saved or verified.</p>
+        <div id="password-field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter any password" required>
+          <button class="login-forgot-button" id="forgot-password" type="button">Forgot password?</button>
+        </div>
+        <button class="primary login-submit" id="login-submit" type="submit">Continue to SkillLab&nbsp; →</button>
+        <button class="login-mode-toggle" id="auth-mode-toggle" type="button">New here? Create a local profile</button>
+        <p class="login-message" id="auth-message" role="alert" hidden></p>
+        <p class="login-disclaimer" id="login-disclaimer">Local demo only: this app has no authentication server. Any valid email and non-empty password can enter; passwords are never saved or verified.</p>
       </form>
     </div>
   </section>

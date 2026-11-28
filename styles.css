@@ -70,6 +70,12 @@
     .login-card input { width: 100%; padding: 12px; color: var(--ink); background: #101218; border: 1px solid #343844; border-radius: 8px; outline: none; font-size: 11px; }
     .login-card input:focus { border-color: var(--lime); box-shadow: 0 0 0 3px #d7f36a12; }
     .login-submit { width: 100%; margin-top: 22px; min-height: 42px; }
+    .login-mode-toggle { width: 100%; margin-top: 12px; padding: 8px; color: var(--lime); background: transparent; border: 0; font-size: 11px; }
+    .login-mode-toggle:hover { text-decoration: underline; }
+    .login-forgot-button { display: block; margin: 8px 0 0 auto; padding: 0; color: #aeb1bd; background: transparent; border: 0; font-size: 10px; }
+    .login-forgot-button:hover { color: var(--lime); text-decoration: underline; }
+    .login-message { color: #ffb4a2; font-size: 11px; line-height: 1.5; margin: 12px 0 0; }
+    .login-message.info { color: #aeb1bd; }
     .login-disclaimer { color: #8c909b; border-top: 1px solid var(--line); padding-top: 14px; font-size: 9px; line-height: 1.6; margin: 18px 0 0; }
     .app-shell[hidden] { display: none; }
     .app-main { min-width: 0; }

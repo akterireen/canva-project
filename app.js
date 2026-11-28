@@ -346,6 +346,44 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       $("#profile-email").textContent = email;
       $("#profile-initial").textContent = displayName.charAt(0).toUpperCase();
     }
+    let authMode = "signin";
+    function setAuthMode(mode) {
+      authMode = mode;
+      const registering = mode === "register";
+      $("#login-eyebrow").textContent = registering ? "CREATE YOUR PROFILE" : "WELCOME BACK";
+      $("#login-title").textContent = registering ? "Join SkillLab" : "Sign in to SkillLab";
+      $("#login-subtitle").textContent = registering
+        ? "Create a profile saved only in this browser."
+        : "Use your local profile to continue practicing.";
+      $("#registration-fields").hidden = !registering;
+      $("#password-field").hidden = registering;
+      $("#forgot-password").hidden = registering;
+      $("#register-name").required = registering;
+      $("#login-password").required = !registering;
+      $("#login-password").value = "";
+      $("#login-submit").textContent = registering ? "Create local profile" : "Continue to SkillLab  →";
+      $("#auth-mode-toggle").textContent = registering
+        ? "Already have a profile? Sign in"
+        : "New here? Create a local profile";
+      $("#login-disclaimer").textContent = registering
+        ? "Local demo only: your profile stays in this browser. No password is collected or stored, and this is not a secure online account."
+        : "Local demo only: this app has no authentication server. Any valid email and non-empty password can enter; passwords are never saved or verified.";
+      $("#auth-message").hidden = true;
+      $("#auth-message").textContent = "";
+    }
+    function showAuthError(message) {
+      $("#auth-message").textContent = message;
+      $("#auth-message").classList.remove("info");
+      $("#auth-message").hidden = false;
+    }
+    function showAuthInfo(message) {
+      $("#auth-message").textContent = message;
+      $("#auth-message").classList.add("info");
+      $("#auth-message").hidden = false;
+    }
+    function localProfileKey(email) {
+      return `skilllab-profile:${email}`;
+    }
     document.querySelectorAll(".track").forEach((button) => button.addEventListener("click", () => setTrack(button.dataset.track)));
     document.querySelectorAll(".pace").forEach((button) => button.addEventListener("click", () => setPace(button.dataset.pace)));
     levelSelect.addEventListener("change", updateSummary);
@@ -356,9 +394,38 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
     $("#login-form").addEventListener("submit", (event) => {
       event.preventDefault();
       const email = $("#login-email").value.trim().toLowerCase();
-      if (!email || !$("#login-password").value) return;
-      const name = email.split("@")[0].replace(/[._-]+/g, " ");
-      const displayName = name.charAt(0).toUpperCase() + name.slice(1);
+      if (!email) return;
+      if (authMode === "signin" && !$("#login-password").value) return;
+      let displayName;
+      try {
+        const key = localProfileKey(email);
+        const storedProfile = localStorage.getItem(key);
+        if (authMode === "register") {
+          if (storedProfile) {
+            showAuthError("A local profile already exists for this email. Switch to sign in instead.");
+            return;
+          }
+          displayName = $("#register-name").value.trim();
+          if (!displayName) {
+            showAuthError("Enter a display name for your profile.");
+            return;
+          }
+          localStorage.setItem(key, JSON.stringify({ email, displayName }));
+        } else if (storedProfile) {
+          const profile = JSON.parse(storedProfile);
+          if (!profile || profile.email !== email || typeof profile.displayName !== "string" || !profile.displayName.trim()) {
+            throw new Error("The saved profile data is invalid.");
+          }
+          displayName = profile.displayName;
+        } else {
+          const name = email.split("@")[0].replace(/[._-]+/g, " ");
+          displayName = name.charAt(0).toUpperCase() + name.slice(1);
+        }
+      } catch (error) {
+        console.error("Unable to access the local SkillLab profile.", error);
+        showAuthError("Unable to save or read your local profile. Check your browser storage and try again.");
+        return;
+      }
       sessionStorage.setItem("skilllab-user-email", email);
       sessionStorage.setItem("skilllab-user-name", displayName);
       $("#login-password").value = "";
@@ -366,11 +433,19 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       refreshStats();
       switchView("home");
     });
+    $("#auth-mode-toggle").addEventListener("click", () => {
+      setAuthMode(authMode === "signin" ? "register" : "signin");
+    });
+    $("#forgot-password").addEventListener("click", () => {
+      showAuthInfo("This local demo doesn't save or verify passwords. Use any non-empty password to sign in; no reset is needed.");
+    });
     $("#sign-out-button").addEventListener("click", () => {
       sessionStorage.removeItem("skilllab-user-email");
       sessionStorage.removeItem("skilllab-user-name");
       $("#login-email").value = "";
+      $("#register-name").value = "";
       $("#login-password").value = "";
+      setAuthMode("signin");
       switchView("login");
     });
     let installPrompt = null;
@@ -419,6 +494,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       }
     });
     fillLevels();
+    setAuthMode("signin");
     if (sessionStorage.getItem("skilllab-user-email")) {
       updateProfile();
       refreshStats();
