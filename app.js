@@ -1,0 +1,429 @@
+const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank } = window.SkillLabData;
+    const trackNames = { japanese: "Japanese", english: "English", programming: "Technology" };
+    const paceSeconds = { slow: 30, medium: 20, fast: 10 };
+    const paceHints = {
+      slow: "30 seconds per question · no rush",
+      medium: "20 seconds per question · steady and focused",
+      fast: "10 seconds per question · quick-fire mode"
+    };
+    let track = "japanese";
+    let pace = "medium";
+    let questions = [];
+    let questionIndex = 0;
+    let score = 0;
+    let answeredCount = 0;
+    let unlimited = false;
+    let sessionAnswers = [];
+    let secondsLeft = 20;
+    let timerId = null;
+    let answered = false;
+
+    const $ = (selector) => document.querySelector(selector);
+    const levelSelect = $("#level-select");
+    const codingSelect = $("#coding-select");
+    const japaneseCategory = $("#japanese-category");
+
+    function currentLevel() { return levelSelect.value; }
+    function levelGroup() {
+      const index = levelOptions[track][0].indexOf(currentLevel());
+      if (track === "programming") return index === 0 ? "beginner" : index === 1 ? "intermediate" : "advanced";
+      if (track === "japanese") return index <= 1 ? "beginner" : index === 2 ? "intermediate" : "advanced";
+      return index <= 1 ? "beginner" : index <= 3 ? "intermediate" : "advanced";
+    }
+    function fillLevels() {
+      const values = levelOptions[track][0];
+      levelSelect.innerHTML = values.map((value) => `<option value="${value}">${value}</option>`).join("");
+      $("#language-field").style.display = track === "programming" ? "" : "none";
+      $("#japanese-category-field").style.display = track === "japanese" ? "" : "none";
+      updateSummary();
+    }
+    function updateSummary() {
+      if (!currentLevel()) return;
+      const level = currentLevel().split(" · ")[0];
+      const count = $("#count-select").value;
+      const sessionLength = count === "unlimited" ? "Unlimited practice" : `${count} questions`;
+      const category = track === "japanese" ? ` · ${japaneseCategory.options[japaneseCategory.selectedIndex].text}` : "";
+      $("#summary-text").textContent = `${trackNames[track]}${track === "programming" ? ` · ${codingSelect.value}` : ""} · ${level}${category} · ${sessionLength}`;
+    }
+    function setTrack(nextTrack) {
+      track = nextTrack;
+      document.querySelectorAll(".track").forEach((button) => {
+        const active = button.dataset.track === track;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+      fillLevels();
+    }
+    function setPace(nextPace) {
+      pace = nextPace;
+      document.querySelectorAll(".pace").forEach((button) => {
+        const active = button.dataset.pace === pace;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+      $("#pace-hint").textContent = paceHints[pace];
+    }
+    function switchView(view) {
+      $("#login-view").classList.toggle("active", view === "login");
+      $("#app-shell").hidden = view === "login";
+      $("#home-view").classList.toggle("active", view === "home");
+      $("#quiz-view").classList.toggle("active", view === "quiz");
+    }
+    function randomItem(items) {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+    function getJapaneseQuestion() {
+      const level = currentLevel().slice(0, 2);
+      const selectedCategory = japaneseCategory.value;
+      const category = selectedCategory === "mixed"
+        ? randomItem(["kanji", "grammar", "vocabulary"])
+        : selectedCategory;
+      if (category === "grammar") {
+        return [...randomItem(japaneseGrammarBank[level]), category];
+      }
+
+      const words = japaneseWordBank[level];
+      const word = randomItem(words);
+      const answerIndex = category === "kanji" ? 1 : 2;
+      const correctAnswer = word[answerIndex];
+      const answers = [correctAnswer, ...words
+        .filter((entry) => entry !== word)
+        .map((entry) => entry[answerIndex])
+        .sort(() => Math.random() - .5)
+        .slice(0, 3)]
+        .sort(() => Math.random() - .5);
+      const correct = answers.indexOf(correctAnswer);
+      if (category === "kanji") {
+        return [`「${word[0]}」の読み方はどれですか？`, "Choose the correct reading.", answers, correct, `${word[0]} is read ${word[1]} and means “${word[2]}.”`, category];
+      }
+      return [`「${word[0]}」means what in English?`, "Choose the closest meaning.", answers, correct, `${word[0]} (${word[1]}) means “${word[2]}.”`, category];
+    }
+    function getNextQuestion() {
+      if (track === "japanese") return getJapaneseQuestion();
+      const source = track === "programming" && codingBanks[codingSelect.value]
+        ? codingBanks[codingSelect.value][levelGroup()]
+        : bank[track][levelGroup()];
+      const question = randomItem(source);
+      return [question[0], question[1], question[2].slice(), question[3], question[4], question[5]];
+    }
+    function startSession() {
+      unlimited = $("#count-select").value === "unlimited";
+      const count = Number($("#count-select").value);
+      questions = unlimited ? [] : Array.from({ length: count }, () => getNextQuestion());
+      questionIndex = 0;
+      score = 0;
+      answeredCount = 0;
+      sessionAnswers = [];
+      $("#quit-button").textContent = unlimited ? "Finish session" : "←  End session";
+      $("#question-content").hidden = false;
+      $("#result-content").hidden = true;
+      switchView("quiz");
+      renderQuestion();
+    }
+    function renderQuestion() {
+      clearInterval(timerId);
+      answered = false;
+      if (unlimited && questionIndex >= questions.length) questions.push(getNextQuestion());
+      const question = questions[questionIndex];
+      const correctAnswer = question[2][question[3]];
+      question[2] = question[2].slice().sort(() => Math.random() - .5);
+      question[3] = question[2].indexOf(correctAnswer);
+      const total = questions.length;
+      $("#question-count").textContent = unlimited ? `Question ${questionIndex + 1} · Endless` : `Question ${questionIndex + 1} of ${total}`;
+      const level = currentLevel().split(" · ")[0];
+      const categoryLabel = question[5] ? question[5].toUpperCase() : "";
+      $("#quiz-track-label").textContent = `${trackNames[track]}${track === "programming" ? ` · ${codingSelect.value}` : ""} · ${level}${track === "japanese" ? ` · ${categoryLabel}` : ""}`;
+      const progress = unlimited ? ((questionIndex % 10) + 1) * 10 : (questionIndex / total) * 100;
+      $("#quiz-progress-fill").style.width = `${progress}%`;
+      $("#question-tag").textContent = track === "japanese" ? `${categoryLabel} · ${level}` : track === "programming" ? codingSelect.value.toUpperCase() : track.toUpperCase() + " PRACTICE";
+      $("#question-text").textContent = question[0];
+      $("#question-instruction").textContent = question[1];
+      $("#feedback").className = "feedback";
+      $("#feedback").innerHTML = "";
+      const answers = $("#answers");
+      answers.replaceChildren();
+      question[2].forEach((answer, index) => {
+        const button = document.createElement("button");
+        button.className = "answer";
+        button.dataset.answer = String(index);
+        const key = document.createElement("span");
+        key.className = "key";
+        key.textContent = String.fromCharCode(65 + index);
+        const text = document.createElement("span");
+        text.textContent = answer;
+        button.append(key, text);
+        button.addEventListener("click", () => chooseAnswer(index));
+        answers.append(button);
+      });
+      startTimer();
+    }
+    function startTimer() {
+      secondsLeft = paceSeconds[pace];
+      updateTimer();
+      timerId = setInterval(() => {
+        secondsLeft -= 1;
+        updateTimer();
+        if (secondsLeft <= 0) chooseAnswer(-1);
+      }, 1000);
+    }
+    function updateTimer() {
+      $("#timer").textContent = `${secondsLeft}s`;
+      $("#timer").classList.toggle("warning", secondsLeft <= 5);
+    }
+    function chooseAnswer(selected) {
+      if (answered) return;
+      answered = true;
+      clearInterval(timerId);
+      const question = questions[questionIndex];
+      const isCorrect = selected === question[3];
+      if (isCorrect) score += 1;
+      answeredCount += 1;
+      const focus = track === "japanese"
+        ? `Japanese · ${question[5] || "Mixed"}`
+        : track === "programming" ? codingSelect.value : "English";
+      sessionAnswers.push({ focus, correct: isCorrect });
+      document.querySelectorAll(".answer").forEach((button) => {
+        const index = Number(button.dataset.answer);
+        button.disabled = true;
+        if (index === question[3]) button.classList.add("correct");
+        else if (index === selected) button.classList.add("incorrect");
+      });
+      const feedback = $("#feedback");
+      feedback.className = `feedback show ${isCorrect ? "good" : "bad"}`;
+      const message = selected === -1 ? "Time's up. " : isCorrect ? "That's right! " : "Not quite. ";
+      const nextLabel = unlimited ? "Keep going" : questionIndex + 1 === questions.length ? "See results" : "Next question";
+      feedback.innerHTML = `<span><strong>${message}</strong>${question[4]}</span><button id="next-button">${nextLabel} →</button>`;
+      $("#next-button").addEventListener("click", () => {
+        questionIndex += 1;
+        if (!unlimited && questionIndex >= questions.length) finishSession();
+        else renderQuestion();
+      });
+    }
+    function finishSession() {
+      clearInterval(timerId);
+      if (answeredCount === 0) {
+        unlimited = false;
+        switchView("home");
+        return;
+      }
+      $("#quiz-progress-fill").style.width = "100%";
+      $("#question-content").hidden = true;
+      const result = $("#result-content");
+      result.hidden = false;
+      const percent = Math.round((score / answeredCount) * 100);
+      const headline = percent === 100 ? "Perfect session!" : percent >= 70 ? "Lovely progress!" : "You're building momentum!";
+      result.innerHTML = `<div class="result-icon">${percent >= 70 ? "🎉" : "🌱"}</div><h2>${headline}</h2><p>You completed ${answeredCount} ${trackNames[track]} questions.</p><div class="result-score">${score}<small> / ${answeredCount} correct</small></div><p>${percent >= 70 ? "Keep showing up and your skills will keep growing." : "Every question is a chance to learn something new."}</p><div class="result-actions"><button class="secondary" id="home-button">Back to home</button><button class="primary" id="again-button">Practice again&nbsp; →</button></div>`;
+      $("#home-button").addEventListener("click", () => { switchView("home"); refreshStats(); });
+      $("#again-button").addEventListener("click", startSession);
+      saveResult(score, sessionAnswers);
+    }
+    function statsStorageKey() {
+      const email = sessionStorage.getItem("skilllab-user-email") || "guest";
+      return `skilllab-stats:${email.toLowerCase()}`;
+    }
+    function saveResult(correct, answers) {
+      const key = statsStorageKey();
+      const data = JSON.parse(localStorage.getItem(key) || '{"sessions":0,"answers":0,"streak":0,"lastDate":"","history":[],"focusTotals":{}}');
+      data.sessions += 1;
+      data.answers += correct;
+      data.history = Array.isArray(data.history) ? data.history : [];
+      data.focusTotals = data.focusTotals || {};
+      answers.forEach((answer) => {
+        const total = data.focusTotals[answer.focus] || { attempts: 0, correct: 0 };
+        total.attempts += 1;
+        if (answer.correct) total.correct += 1;
+        data.focusTotals[answer.focus] = total;
+      });
+      const today = new Date().toLocaleDateString("en-CA");
+      const yesterday = new Date(Date.now() - 86400000).toLocaleDateString("en-CA");
+      if (data.lastDate !== today) data.streak = data.lastDate === yesterday ? data.streak + 1 : 1;
+      data.lastDate = today;
+      const total = answeredCount;
+      const focus = track === "japanese"
+        ? japaneseCategory.options[japaneseCategory.selectedIndex].text
+        : track === "programming" ? codingSelect.value : "General practice";
+      data.history.unshift({
+        completedAt: new Date().toISOString(),
+        track: trackNames[track],
+        focus,
+        level: currentLevel(),
+        correct,
+        total,
+        accuracy: total ? Math.round((correct / total) * 100) : 0
+      });
+      data.history = data.history.slice(0, 100);
+      localStorage.setItem(key, JSON.stringify(data));
+      refreshStats();
+    }
+    function refreshStats() {
+      const data = JSON.parse(localStorage.getItem(statsStorageKey()) || "{}");
+      $("#sessions-stat").textContent = data.sessions || 0;
+      $("#answers-stat").textContent = data.answers || 0;
+      $("#streak-count").textContent = data.streak || 0;
+      const doneToday = data.lastDate === new Date().toLocaleDateString("en-CA");
+      $("#daily-progress").style.width = doneToday ? "100%" : "0%";
+      $("#daily-label").textContent = doneToday ? "1 of 1 session" : "0 of 1 session";
+      renderHistory(data.history || []);
+      renderInsights(data.focusTotals || {});
+    }
+    function renderHistory(history) {
+      const container = $("#history-list");
+      container.replaceChildren();
+      if (!history.length) {
+        const empty = document.createElement("p");
+        empty.className = "history-empty";
+        empty.textContent = "Completed sessions will appear here.";
+        container.append(empty);
+        return;
+      }
+      history.slice(0, 10).forEach((session) => {
+        const row = document.createElement("div");
+        row.className = "history-row";
+        const info = document.createElement("div");
+        const title = document.createElement("div");
+        title.className = "history-title";
+        title.textContent = `${session.track} · ${session.focus}`;
+        const meta = document.createElement("div");
+        meta.className = "history-meta";
+        meta.textContent = `${session.level} · ${new Date(session.completedAt).toLocaleString()}`;
+        info.append(title, meta);
+        const scoreLabel = document.createElement("span");
+        scoreLabel.className = "history-score";
+        scoreLabel.textContent = `${session.correct} / ${session.total} correct`;
+        const accuracy = document.createElement("span");
+        accuracy.className = "history-accuracy";
+        accuracy.textContent = `${session.accuracy}%`;
+        row.append(info, scoreLabel, accuracy);
+        container.append(row);
+      });
+    }
+    function renderInsights(focusTotals) {
+      const topics = Object.entries(focusTotals)
+        .map(([name, result]) => ({
+          name,
+          attempts: result.attempts,
+          correct: result.correct,
+          accuracy: result.attempts ? Math.round((result.correct / result.attempts) * 100) : 0
+        }))
+        .filter((topic) => topic.attempts >= 3);
+      const strengths = topics.filter((topic) => topic.accuracy >= 75).sort((a, b) => b.accuracy - a.accuracy);
+      const focusAreas = topics.filter((topic) => topic.accuracy < 60).sort((a, b) => a.accuracy - b.accuracy);
+      renderInsightList("strength-list", strengths, "Complete at least 3 answers in a topic to reveal a reliable strength.");
+      renderInsightList("weakness-list", focusAreas, "No clear weak spots yet. Keep practicing and your focus areas will show here.");
+    }
+    function renderInsightList(id, topics, emptyMessage) {
+      const container = $(`#${id}`);
+      container.replaceChildren();
+      if (!topics.length) {
+        const empty = document.createElement("p");
+        empty.className = "insight-empty";
+        empty.textContent = emptyMessage;
+        container.append(empty);
+        return;
+      }
+      topics.slice(0, 5).forEach((topic) => {
+        const row = document.createElement("div");
+        row.className = "insight-row";
+        const details = document.createElement("div");
+        const name = document.createElement("div");
+        name.className = "insight-name";
+        name.textContent = topic.name;
+        const attempts = document.createElement("div");
+        attempts.className = "insight-detail";
+        attempts.textContent = `${topic.correct} correct of ${topic.attempts} answers`;
+        details.append(name, attempts);
+        const rate = document.createElement("span");
+        rate.className = `insight-rate ${id === "strength-list" ? "strength-rate" : "focus-rate"}`;
+        rate.textContent = `${topic.accuracy}%`;
+        row.append(details, rate);
+        container.append(row);
+      });
+    }
+    function updateProfile() {
+      const email = sessionStorage.getItem("skilllab-user-email") || "";
+      const displayName = sessionStorage.getItem("skilllab-user-name") || email.split("@")[0] || "Learner";
+      $("#profile-name").textContent = displayName;
+      $("#profile-email").textContent = email;
+      $("#profile-initial").textContent = displayName.charAt(0).toUpperCase();
+    }
+    document.querySelectorAll(".track").forEach((button) => button.addEventListener("click", () => setTrack(button.dataset.track)));
+    document.querySelectorAll(".pace").forEach((button) => button.addEventListener("click", () => setPace(button.dataset.pace)));
+    levelSelect.addEventListener("change", updateSummary);
+    codingSelect.addEventListener("change", updateSummary);
+    japaneseCategory.addEventListener("change", updateSummary);
+    $("#count-select").addEventListener("change", updateSummary);
+    $("#start-button").addEventListener("click", startSession);
+    $("#login-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const email = $("#login-email").value.trim().toLowerCase();
+      if (!email || !$("#login-password").value) return;
+      const name = email.split("@")[0].replace(/[._-]+/g, " ");
+      const displayName = name.charAt(0).toUpperCase() + name.slice(1);
+      sessionStorage.setItem("skilllab-user-email", email);
+      sessionStorage.setItem("skilllab-user-name", displayName);
+      $("#login-password").value = "";
+      updateProfile();
+      refreshStats();
+      switchView("home");
+    });
+    $("#sign-out-button").addEventListener("click", () => {
+      sessionStorage.removeItem("skilllab-user-email");
+      sessionStorage.removeItem("skilllab-user-name");
+      $("#login-email").value = "";
+      $("#login-password").value = "";
+      switchView("login");
+    });
+    let installPrompt = null;
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      installPrompt = event;
+    });
+    $("#install-button").addEventListener("click", async () => {
+      if (!installPrompt) {
+        $("#install-help").showModal();
+        return;
+      }
+      const prompt = installPrompt;
+      installPrompt = null;
+      try {
+        await prompt.prompt();
+        const choice = await prompt.userChoice;
+        if (choice.outcome === "accepted") {
+          $("#install-button").textContent = "Installed";
+          $("#install-button").disabled = true;
+        }
+      } catch (error) {
+        console.error("Unable to start app installation.", error);
+      }
+    });
+    $("#close-install-help").addEventListener("click", () => $("#install-help").close());
+    window.addEventListener("appinstalled", () => {
+      $("#install-button").textContent = "Installed";
+      $("#install-button").disabled = true;
+    });
+    if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) {
+      $("#install-button").textContent = "Installed";
+      $("#install-button").disabled = true;
+    }
+    if ("serviceWorker" in navigator && window.isSecureContext && location.protocol !== "file:") {
+      navigator.serviceWorker.register("./sw.js").catch((error) => {
+        console.error("Unable to register the offline app worker.", error);
+      });
+    }
+    $("#quit-button").addEventListener("click", () => {
+      if (unlimited && answeredCount > 0) finishSession();
+      else {
+        clearInterval(timerId);
+        unlimited = false;
+        switchView("home");
+      }
+    });
+    fillLevels();
+    if (sessionStorage.getItem("skilllab-user-email")) {
+      updateProfile();
+      refreshStats();
+      switchView("home");
+    } else {
+      switchView("login");
+    }
+  

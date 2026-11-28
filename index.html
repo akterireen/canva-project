@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0f14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SkillLab">
+  <title>SkillLab — your personal learning studio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <section id="login-view" class="login-view active">
+    <div class="login-aside">
+      <a class="brand login-brand" href="#login-view"><span class="brand-mark">SL</span><span class="brand-copy"><strong>SkillLab</strong><small>PERSONAL LEARNING OS</small></span></a>
+      <div class="login-pitch">
+        <div class="eyebrow">YOUR SPACE TO GROW</div>
+        <h1>Show up.<br>Learn something.<br><span>Repeat.</span></h1>
+        <p>Practice Japanese, English, and technology at your own pace.</p>
+      </div>
+      <div class="login-aside-footer">LANGUAGES &nbsp;·&nbsp; CODE &nbsp;·&nbsp; PROGRESS</div>
+    </div>
+    <div class="login-main">
+      <form class="login-card" id="login-form">
+        <div class="eyebrow">WELCOME BACK</div>
+        <h2>Sign in to SkillLab</h2>
+        <p class="login-subtitle">Use a local profile to keep your progress together.</p>
+        <label for="login-email">Email address</label>
+        <input id="login-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" autocomplete="current-password" placeholder="Enter any password" required>
+        <button class="primary login-submit" type="submit">Continue to SkillLab&nbsp; →</button>
+        <p class="login-disclaimer">Local demo only: this app has no authentication server. Any valid email and non-empty password can enter; passwords are never saved or verified.</p>
+      </form>
+    </div>
+  </section>
+  <div class="app-shell" id="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">SL</span><span class="brand-copy"><strong>SkillLab</strong><small>PERSONAL LEARNING OS</small></span></div>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="sidebar-nav" aria-label="Workspace">
+        <a class="nav-link active" href="#home-view" aria-label="Practice lab"><span class="nav-icon">⌘</span><span class="nav-text">Practice lab</span></a>
+        <a class="nav-link" href="#progress-panel" aria-label="Your progress"><span class="nav-icon">↗</span><span class="nav-text">My progress</span></a>
+        <a class="nav-link" href="#history-panel" aria-label="Session history"><span class="nav-icon">◷</span><span class="nav-text">History</span></a>
+      </nav>
+      <div class="sidebar-separator"></div>
+      <div class="sidebar-label">YOUR SPACE</div>
+      <div class="sidebar-note"><strong>One session at a time.</strong><p>Choose a track, set your pace, and keep building your skills.</p></div>
+      <div class="sidebar-profile">
+        <span class="avatar" id="profile-initial">Y</span>
+        <div class="profile-copy"><div class="profile-name" id="profile-name">Your workspace</div><div class="profile-label" id="profile-email">Personal account</div></div>
+      </div>
+    </aside>
+    <div class="app-main">
+      <header class="topbar">
+        <div class="breadcrumbs">MY WORKSPACE &nbsp;/&nbsp; <strong>PRACTICE LAB</strong></div>
+        <div class="header-right">
+          <span class="local-pill">READY TO PRACTICE</span>
+          <span class="streak">✳ <span id="streak-count">0</span> day streak</span>
+          <button class="install-button" id="install-button" type="button">Install app</button>
+          <button class="top-sign-out" id="sign-out-button" type="button">Sign out</button>
+        </div>
+      </header>
+      <main>
+      <section id="home-view" class="view active">
+        <div class="welcome">
+          <div class="welcome-copy">
+            <div class="eyebrow">FIELD NOTES &nbsp; / &nbsp; 001</div>
+            <h1>Make learning<br>part of your day.</h1>
+            <p class="subtitle">Languages, code, and concepts — sharpened one session at a time.</p>
+          </div>
+          <div class="welcome-note">STUDIO STATUS &nbsp;·&nbsp; READY</div>
+        </div>
+        <div class="layout">
+          <section class="card setup-card">
+            <div class="section-heading">
+              <h2>Pick a practice track</h2>
+              <span class="step-label">01 / SELECT</span>
+            </div>
+            <div class="tracks" role="group" aria-label="Practice track">
+              <button class="track active" data-track="japanese" aria-pressed="true">
+                <span class="track-icon">あ</span><span class="track-name">Japanese</span>
+                <span class="track-description">JLPT · vocabulary &amp; grammar</span>
+              </button>
+              <button class="track" data-track="english" aria-pressed="false">
+                <span class="track-icon">Aa</span><span class="track-name">English</span>
+                <span class="track-description">CEFR · grammar &amp; fluency</span>
+              </button>
+              <button class="track" data-track="programming" aria-pressed="false">
+                <span class="track-icon">{ }</span><span class="track-name">Technology</span>
+                <span class="track-description">C family · Java · frameworks · APIs</span>
+              </button>
+            </div>
+            <div class="divider"></div>
+            <div class="section-heading">
+              <h2>Configure your session</h2>
+              <span class="step-label">02 / TUNE</span>
+            </div>
+            <div class="settings-grid">
+              <div class="field">
+                <label for="level-select">Skill level</label>
+                <div class="select-wrap"><select id="level-select"></select></div>
+              </div>
+              <div class="field" id="japanese-category-field">
+                <label for="japanese-category">Japanese practice type</label>
+                <div class="select-wrap"><select id="japanese-category">
+                  <option value="mixed">Mixed practice</option>
+                  <option value="kanji">Kanji</option>
+                  <option value="grammar">Grammar</option>
+                  <option value="vocabulary">Vocabulary</option>
+                </select></div>
+              </div>
+              <div class="field" id="language-field">
+                <label for="coding-select">Language / technology</label>
+                <div class="select-wrap"><select id="coding-select">
+                  <optgroup label="Programming languages">
+                    <option value="C">C</option>
+                    <option value="C++">C++</option>
+                    <option value="C#">C#</option>
+                    <option value="Java">Java</option>
+                    <option value="JavaScript">JavaScript</option>
+                    <option value="Python">Python</option>
+                  </optgroup>
+                  <optgroup label="Frameworks &amp; web">
+                    <option value="Spring Boot">Spring Boot</option>
+                    <option value="React">React</option>
+                    <option value="REST APIs">REST APIs</option>
+                    <option value="HTML & CSS">HTML &amp; CSS</option>
+                  </optgroup>
+                </select></div>
+              </div>
+              <div class="field">
+                <label for="count-select">Session length</label>
+                <div class="select-wrap"><select id="count-select">
+                  <option value="5">05 questions · Quick</option>
+                  <option value="10">10 questions · Standard</option>
+                  <option value="15">15 questions · Extended</option>
+                  <option value="unlimited" selected>∞ Unlimited · Endless</option>
+                </select></div>
+              </div>
+              <div class="field">
+                <label>Timer pace</label>
+                <div class="pace-options" role="group" aria-label="Session pace">
+                  <button class="pace" data-pace="slow" aria-pressed="false">Slow</button>
+                  <button class="pace active" data-pace="medium" aria-pressed="true">Medium</button>
+                  <button class="pace" data-pace="fast" aria-pressed="false">Fast</button>
+                </div>
+                <p class="pace-hint" id="pace-hint">20 seconds per question · steady and focused</p>
+              </div>
+            </div>
+            <div class="start-row">
+              <div class="session-summary">03 / READY<br><strong id="summary-text">Japanese · Beginner · 10 questions</strong></div>
+              <button class="primary" id="start-button">Launch session&nbsp; ↗</button>
+            </div>
+          </section>
+
+          <aside class="side-column">
+            <section class="card stats-card" id="stats-panel">
+              <div class="stats-head"><h2>Lifetime stats</h2><span>ALL TIME</span></div>
+              <div class="stats-grid">
+                <div class="stat"><span class="stat-value" id="sessions-stat">0</span><span class="stat-label">Sessions done</span></div>
+                <div class="stat"><span class="stat-value" id="answers-stat">0</span><span class="stat-label">Answers correct</span></div>
+              </div>
+            </section>
+            <section class="card daily-card">
+              <div class="eyebrow">DAILY REP</div>
+              <h2>Show up today.</h2>
+              <p>One focused session is enough to keep your momentum moving.</p>
+              <div class="daily-progress">
+                <div class="progress-track"><div class="progress-fill" id="daily-progress"></div></div>
+                <span id="daily-label">0 of 1 session</span>
+              </div>
+            </section>
+            <section class="tip">
+              <span class="tip-icon">✳</span>
+              <div><strong>Studio note</strong><p>After each answer, check the explanation. That is where the real practice happens.</p></div>
+            </section>
+          </aside>
+        </div>
+        <section class="progress-section" id="progress-panel">
+          <div class="section-heading progress-heading">
+            <div><h2>Strengths &amp; focus areas</h2><p>Based on your completed answers</p></div>
+            <span class="step-label">YOUR PROGRESS</span>
+          </div>
+          <div class="progress-details">
+            <article class="card insight-card">
+              <div class="insight-title"><span class="insight-icon strength-icon">↑</span><div><h3>Strengths</h3><p>Topics you’re getting right consistently</p></div></div>
+              <div id="strength-list" class="insight-list"></div>
+            </article>
+            <article class="card insight-card">
+              <div class="insight-title"><span class="insight-icon focus-icon">↗</span><div><h3>Focus next</h3><p>Topics that could use a little more practice</p></div></div>
+              <div id="weakness-list" class="insight-list"></div>
+            </article>
+          </div>
+        </section>
+        <section class="card history-card" id="history-panel">
+          <div class="section-heading progress-heading">
+            <div><h2>Session history</h2><p>Your recent completed sessions</p></div>
+            <span class="step-label">LATEST FIRST</span>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </section>
+      </section>
+
+      <section id="quiz-view" class="view">
+        <div class="card quiz-card">
+          <div class="quiz-top">
+            <button class="back-button" id="quit-button">← &nbsp;End session</button>
+            <div class="quiz-progress-wrap">
+              <div class="quiz-meta"><span id="question-count">Question 1 of 10</span><span id="quiz-track-label">Japanese · Beginner</span></div>
+              <div class="quiz-progress"><div id="quiz-progress-fill"></div></div>
+            </div>
+            <div class="timer" id="timer">20s</div>
+          </div>
+          <div id="question-content">
+            <div class="question-area">
+              <span class="question-tag" id="question-tag">VOCABULARY</span>
+              <h2 id="question-text"></h2>
+              <p id="question-instruction">Choose the best answer</p>
+            </div>
+            <div class="answers" id="answers"></div>
+            <div class="feedback" id="feedback" aria-live="polite"></div>
+          </div>
+          <div id="result-content" class="result" hidden></div>
+        </div>
+      </section>
+      </main>
+      <footer>SKILLLAB &nbsp;·&nbsp; PERSONAL PRACTICE STUDIO</footer>
+    </div>
+  </div>
+  <dialog class="install-dialog" id="install-help">
+    <div class="eyebrow">TAKE IT WITH YOU</div>
+    <h2>Install SkillLab</h2>
+    <p>On Android, use your browser menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+    <p>On iPhone or iPad, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
+    <p class="install-note">Install is available when SkillLab is opened from a secure website (HTTPS) or localhost.</p>
+    <button class="primary" id="close-install-help" type="button">Got it</button>
+  </dialog>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
