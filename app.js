@@ -10,8 +10,8 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
     let pace = "medium";
     let questions = [];
     let sessionQuestionPrompts = new Set();
-    let lastQuestionText = "";
     let lastQuestionCategory = "";
+    let questionPoolExhausted = false;
     let questionIndex = 0;
     let score = 0;
     let answeredCount = 0;
@@ -69,17 +69,29 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
     function switchView(view) {
       $("#login-view").classList.toggle("active", view === "login");
       $("#app-shell").hidden = view === "login";
+      $("#return-home-button").hidden = view === "login" || view === "home";
       $("#home-view").classList.toggle("active", view === "home");
       $("#quiz-view").classList.toggle("active", view === "quiz");
+    }
+    function returnToHome() {
+      const inQuiz = $("#quiz-view").classList.contains("active");
+      const showingResults = !$("#result-content").hidden;
+      if (inQuiz && !showingResults) {
+        if (unlimited && answeredCount > 0) finishSession();
+        else {
+          clearInterval(timerId);
+          unlimited = false;
+        }
+      }
+      switchView("home");
+      refreshStats();
     }
     function randomItem(items) {
       return items[Math.floor(Math.random() * items.length)];
     }
     function chooseQuestion(candidates) {
       const unseen = candidates.filter((question) => !sessionQuestionPrompts.has(question[0]));
-      if (unseen.length) return randomItem(unseen);
-      const alternatives = candidates.filter((question) => question[0] !== lastQuestionText);
-      return randomItem(alternatives.length ? alternatives : candidates);
+      return unseen.length ? randomItem(unseen) : null;
     }
     function getJapaneseQuestions(category, level) {
       if (category === "grammar") {
@@ -106,9 +118,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
     function getJapaneseQuestion() {
       const level = currentLevel().slice(0, 2);
       const selectedCategory = japaneseCategory.value;
-      const categories = selectedCategory === "mixed"
-        ? ["kanji", "grammar", "vocabulary"].filter((category) => category !== lastQuestionCategory)
-        : [selectedCategory];
+      const categories = selectedCategory === "mixed" ? ["kanji", "grammar", "vocabulary"] : [selectedCategory];
       const candidateSets = categories.map((category) => ({
         category,
         questions: getJapaneseQuestions(category, level)
@@ -116,7 +126,9 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       const unseenSets = candidateSets.filter(({ questions: candidates }) =>
         candidates.some((question) => !sessionQuestionPrompts.has(question[0]))
       );
-      const selectedSet = randomItem(unseenSets.length ? unseenSets : candidateSets);
+      if (!unseenSets.length) return null;
+      const otherCategorySets = unseenSets.filter(({ category }) => category !== lastQuestionCategory);
+      const selectedSet = randomItem(otherCategorySets.length ? otherCategorySets : unseenSets);
       return chooseQuestion(selectedSet.questions);
     }
     function getNextQuestion() {
@@ -129,9 +141,9 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
           : bank[track][levelGroup()];
         question = chooseQuestion(source);
       }
+      if (!question) return null;
       const nextQuestion = [question[0], question[1], question[2].slice(), question[3], question[4], question[5]];
       sessionQuestionPrompts.add(nextQuestion[0]);
-      lastQuestionText = nextQuestion[0];
       lastQuestionCategory = nextQuestion[5] || "";
       return nextQuestion;
     }
@@ -139,9 +151,19 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       unlimited = $("#count-select").value === "unlimited";
       const count = Number($("#count-select").value);
       sessionQuestionPrompts = new Set();
-      lastQuestionText = "";
       lastQuestionCategory = "";
-      questions = unlimited ? [] : Array.from({ length: count }, () => getNextQuestion());
+      questionPoolExhausted = false;
+      questions = [];
+      if (!unlimited) {
+        for (let index = 0; index < count; index += 1) {
+          const question = getNextQuestion();
+          if (!question) {
+            questionPoolExhausted = true;
+            break;
+          }
+          questions.push(question);
+        }
+      }
       questionIndex = 0;
       score = 0;
       answeredCount = 0;
@@ -155,7 +177,16 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
     function renderQuestion() {
       clearInterval(timerId);
       answered = false;
-      if (unlimited && questionIndex >= questions.length) questions.push(getNextQuestion());
+      if (unlimited && questionIndex >= questions.length) {
+        const nextQuestion = getNextQuestion();
+        if (!nextQuestion) {
+          questionPoolExhausted = true;
+          unlimited = false;
+          finishSession();
+          return;
+        }
+        questions.push(nextQuestion);
+      }
       const question = questions[questionIndex];
       const correctAnswer = question[2][question[3]];
       question[2] = question[2].slice().sort(() => Math.random() - .5);
@@ -244,7 +275,10 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       result.hidden = false;
       const percent = Math.round((score / answeredCount) * 100);
       const headline = percent === 100 ? "Perfect session!" : percent >= 70 ? "Lovely progress!" : "You're building momentum!";
-      result.innerHTML = `<div class="result-icon">${percent >= 70 ? "🎉" : "🌱"}</div><h2>${headline}</h2><p>You completed ${answeredCount} ${trackNames[track]} questions.</p><div class="result-score">${score}<small> / ${answeredCount} correct</small></div><p>${percent >= 70 ? "Keep showing up and your skills will keep growing." : "Every question is a chance to learn something new."}</p><div class="result-actions"><button class="secondary" id="home-button">Back to home</button><button class="primary" id="again-button">Practice again&nbsp; →</button></div>`;
+      const exhaustedNote = questionPoolExhausted
+        ? "<p>You've completed all unique questions for this selection. Choose another level or track for more.</p>"
+        : "";
+      result.innerHTML = `<div class="result-icon">${percent >= 70 ? "🎉" : "🌱"}</div><h2>${headline}</h2><p>You completed ${answeredCount} ${trackNames[track]} questions.</p><div class="result-score">${score}<small> / ${answeredCount} correct</small></div>${exhaustedNote}<p>${percent >= 70 ? "Keep showing up and your skills will keep growing." : "Every question is a chance to learn something new."}</p><div class="result-actions"><button class="secondary" id="home-button">Back to home</button><button class="primary" id="again-button">Practice again&nbsp; →</button></div>`;
       $("#home-button").addEventListener("click", () => { switchView("home"); refreshStats(); });
       $("#again-button").addEventListener("click", startSession);
       saveResult(score, sessionAnswers);
@@ -518,13 +552,9 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       });
     }
     $("#quit-button").addEventListener("click", () => {
-      if (unlimited && answeredCount > 0) finishSession();
-      else {
-        clearInterval(timerId);
-        unlimited = false;
-        switchView("home");
-      }
+      returnToHome();
     });
+    $("#return-home-button").addEventListener("click", returnToHome);
     fillLevels();
     setAuthMode("signin");
     if (sessionStorage.getItem("skilllab-user-email")) {

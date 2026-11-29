@@ -89,6 +89,8 @@
     .local-pill { border: 1px solid #303441; border-radius: 20px; padding: 6px 9px; color: #aeb2bf; font-size: 9px; letter-spacing: .5px; }
     .local-pill::before { content: ""; display: inline-block; width: 6px; height: 6px; background: var(--lime); border-radius: 50%; margin: 0 6px 1px 0; }
     .streak { color: var(--lime); font-weight: 700; }
+    .return-home-button { color: #b7bac5; background: transparent; border: 1px solid #343844; border-radius: 7px; padding: 7px 10px; font-size: 9px; white-space: nowrap; }
+    .return-home-button:hover { color: var(--lime); border-color: var(--lime); }
     .top-sign-out { color: #b7bac5; background: transparent; border: 1px solid #343844; border-radius: 7px; padding: 7px 10px; font-size: 9px; }
     .top-sign-out:hover { color: var(--lime); border-color: var(--lime); }
     .install-button { color: #171a0d; background: var(--lime); border: 0; border-radius: 7px; padding: 7px 10px; font-size: 9px; font-weight: 800; white-space: nowrap; }
@@ -273,7 +275,7 @@
       .nav-text { display: block; font-size: 8px; }
       .topbar { height: calc(55px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 12px 0; }
       .header-right { gap: 6px; font-size: 9px; }
-      .install-button, .top-sign-out { padding: 6px 7px; font-size: 8px; }
+      .install-button, .top-sign-out, .return-home-button { padding: 6px 7px; font-size: 8px; }
       .breadcrumbs { font-size: 8px; }
       .local-pill { display: none; }
       main { padding: 18px 14px 22px; }
