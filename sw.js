@@ -1,8 +1,9 @@
-const CACHE_NAME = "skilllab-shell-v3";
+const CACHE_NAME = "skilllab-shell-v4";
 const APP_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
+  "./i18n.js",
   "./data.js",
   "./app.js",
   "./manifest.webmanifest",

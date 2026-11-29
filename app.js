@@ -1,5 +1,14 @@
 const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, japaneseReadingBank, japaneseListeningBank } = window.SkillLabData;
+const t = window.SkillLabI18n.t;
     const trackNames = { japanese: "Japanese", english: "English", programming: "Technology" };
+    const japaneseCategoryNames = {
+      mixed: "Mixed practice",
+      kanji: "Kanji",
+      grammar: "Grammar",
+      vocabulary: "Vocabulary",
+      reading: "Reading",
+      listening: "Listening"
+    };
     const paceSeconds = { slow: 30, medium: 20, fast: 10 };
     const paceHints = {
       slow: "30 seconds per question · no rush",
@@ -21,6 +30,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
     let secondsLeft = 20;
     let timerId = null;
     let answered = false;
+    let selectedAnswer = null;
 
     const $ = (selector) => document.querySelector(selector);
     const levelSelect = $("#level-select");
@@ -36,18 +46,30 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
     }
     function fillLevels() {
       const values = levelOptions[track][0];
-      levelSelect.innerHTML = values.map((value) => `<option value="${value}">${value}</option>`).join("");
+      levelSelect.replaceChildren();
+      values.forEach((value) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value.split(" · ").map((part) => t(part)).join(" · ");
+        levelSelect.append(option);
+      });
       $("#language-field").style.display = track === "programming" ? "" : "none";
       $("#japanese-category-field").style.display = track === "japanese" ? "" : "none";
       updateSummary();
     }
     function updateSummary() {
       if (!currentLevel()) return;
-      const level = currentLevel().split(" · ")[0];
+      const level = t(currentLevel().split(" · ")[0]);
       const count = $("#count-select").value;
-      const sessionLength = count === "unlimited" ? "Unlimited practice" : `${count} questions`;
-      const category = track === "japanese" ? ` · ${japaneseCategory.options[japaneseCategory.selectedIndex].text}` : "";
-      $("#summary-text").textContent = `${trackNames[track]}${track === "programming" ? ` · ${codingSelect.value}` : ""} · ${level}${category} · ${sessionLength}`;
+      const sessionLength = count === "unlimited" ? t("Unlimited practice") : t("{count} questions", { count });
+      const category = track === "japanese" ? t(japaneseCategoryNames[japaneseCategory.value]) : "";
+      $("#summary-text").textContent = track === "programming"
+        ? t("{track} · {technology} · {level} · {sessionLength}", {
+          track: t(trackNames[track]), technology: codingSelect.value, level, sessionLength
+        })
+        : t("{track} · {level}{category} · {sessionLength}", {
+          track: t(trackNames[track]), level, category: category ? ` · ${category}` : "", sessionLength
+        });
     }
     function setTrack(nextTrack) {
       track = nextTrack;
@@ -65,7 +87,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
         button.classList.toggle("active", active);
         button.setAttribute("aria-pressed", String(active));
       });
-      $("#pace-hint").textContent = paceHints[pace];
+      $("#pace-hint").textContent = t(paceHints[pace]);
     }
     function switchView(view) {
       $("#login-view").classList.toggle("active", view === "login");
@@ -177,7 +199,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
       score = 0;
       answeredCount = 0;
       sessionAnswers = [];
-      $("#quit-button").textContent = unlimited ? "Finish session" : "←  End session";
+      $("#quit-button").textContent = t(unlimited ? "Finish session" : "← End session");
       $("#question-content").hidden = false;
       $("#result-content").hidden = true;
       switchView("quiz");
@@ -186,6 +208,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
     function renderQuestion() {
       clearInterval(timerId);
       answered = false;
+      selectedAnswer = null;
       if (unlimited && questionIndex >= questions.length) {
         const nextQuestion = getNextQuestion();
         if (!nextQuestion) {
@@ -201,13 +224,20 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
       question[2] = question[2].slice().sort(() => Math.random() - .5);
       question[3] = question[2].indexOf(correctAnswer);
       const total = questions.length;
-      $("#question-count").textContent = unlimited ? `Question ${questionIndex + 1} · Endless` : `Question ${questionIndex + 1} of ${total}`;
-      const level = currentLevel().split(" · ")[0];
-      const categoryLabel = question[5] ? question[5].toUpperCase() : "";
-      $("#quiz-track-label").textContent = `${trackNames[track]}${track === "programming" ? ` · ${codingSelect.value}` : ""} · ${level}${track === "japanese" ? ` · ${categoryLabel}` : ""}`;
+      $("#question-count").textContent = unlimited
+        ? t("Question {current} · Endless", { current: questionIndex + 1 })
+        : t("Question {current} of {total}", { current: questionIndex + 1, total });
+      const level = t(currentLevel().split(" · ")[0]);
+      const categoryLabel = question[5] ? t(japaneseCategoryNames[question[5]] || question[5]) : "";
+      const trackLabel = t(trackNames[track]);
+      $("#quiz-track-label").textContent = track === "programming"
+        ? `${trackLabel} · ${codingSelect.value} · ${level}`
+        : `${trackLabel} · ${level}${track === "japanese" ? ` · ${categoryLabel}` : ""}`;
       const progress = unlimited ? ((questionIndex % 10) + 1) * 10 : (questionIndex / total) * 100;
       $("#quiz-progress-fill").style.width = `${progress}%`;
-      $("#question-tag").textContent = track === "japanese" ? `${categoryLabel} · ${level}` : track === "programming" ? codingSelect.value.toUpperCase() : track.toUpperCase() + " PRACTICE";
+      $("#question-tag").textContent = track === "japanese"
+        ? `${categoryLabel} · ${level}`
+        : track === "programming" ? codingSelect.value.toUpperCase() : `${trackLabel.toUpperCase()} ${t("Practice").toUpperCase()}`;
       const isReading = question[5] === "reading";
       const isListening = question[5] === "listening";
       $("#reading-passage").hidden = !isReading;
@@ -215,10 +245,10 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
       $("#listening-control").hidden = !isListening;
       $("#listen-button").hidden = !isListening;
       $("#listening-status").hidden = !isListening;
-      $("#listening-status").textContent = isListening ? "Tap play to hear the conversation. You can replay it." : "";
+      $("#listening-status").textContent = isListening ? t("Tap play to hear the conversation. You can replay it.") : "";
       currentListeningScript = isListening ? question[6] : "";
       $("#question-text").textContent = question[0];
-      $("#question-instruction").textContent = question[1];
+      $("#question-instruction").textContent = t(question[1]);
       $("#feedback").className = "feedback";
       $("#feedback").innerHTML = "";
       const answers = $("#answers");
@@ -241,7 +271,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
     function playListeningAudio() {
       if (!currentListeningScript) return;
       if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
-        $("#listening-status").textContent = "Japanese audio playback is not supported in this browser.";
+        $("#listening-status").textContent = t("Japanese audio playback is not supported in this browser.");
         return;
       }
       const synthesis = window.speechSynthesis;
@@ -250,17 +280,17 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
         const utterance = new window.SpeechSynthesisUtterance(currentListeningScript);
         utterance.lang = "ja-JP";
         utterance.rate = 0.85;
-        utterance.onstart = () => { $("#listening-status").textContent = "Playing audio…"; };
-        utterance.onend = () => { $("#listening-status").textContent = "Audio finished. Replay it if you want to listen again."; };
+        utterance.onstart = () => { $("#listening-status").textContent = t("Playing audio…"); };
+        utterance.onend = () => { $("#listening-status").textContent = t("Audio finished. Replay it if you want to listen again."); };
         utterance.onerror = (event) => {
           console.error("Unable to play the Japanese listening audio.", event.error || event);
-          $("#listening-status").textContent = "Audio could not be played. Try a browser with Japanese speech support.";
+          $("#listening-status").textContent = t("Audio could not be played. Try a browser with Japanese speech support.");
         };
         synthesis.speak(utterance);
-        $("#listening-status").textContent = "Playing audio…";
+        $("#listening-status").textContent = t("Playing audio…");
       } catch (error) {
         console.error("Unable to start Japanese listening audio.", error);
-        $("#listening-status").textContent = "Audio could not be played. Try a browser with Japanese speech support.";
+        $("#listening-status").textContent = t("Audio could not be played. Try a browser with Japanese speech support.");
       }
     }
     function startTimer() {
@@ -286,7 +316,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
       if (isCorrect) score += 1;
       answeredCount += 1;
       const focus = track === "japanese"
-        ? `Japanese · ${question[5] || "Mixed"}`
+        ? `Japanese · ${japaneseCategoryNames[question[5]] || "Mixed practice"}`
         : track === "programming" ? codingSelect.value : "English";
       sessionAnswers.push({ focus, correct: isCorrect });
       document.querySelectorAll(".answer").forEach((button) => {
@@ -297,14 +327,41 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
       });
       const feedback = $("#feedback");
       feedback.className = `feedback show ${isCorrect ? "good" : "bad"}`;
-      const message = selected === -1 ? "Time's up. " : isCorrect ? "That's right! " : "Not quite. ";
-      const nextLabel = unlimited ? "Keep going" : questionIndex + 1 === questions.length ? "See results" : "Next question";
-      feedback.innerHTML = `<span><strong>${message}</strong>${question[4]}</span><button id="next-button">${nextLabel} →</button>`;
+      selectedAnswer = selected;
+      renderFeedback(selected);
+    }
+    function renderFeedback(selected) {
+      const question = questions[questionIndex];
+      const isCorrect = selected === question[3];
+      const feedback = $("#feedback");
+      const message = t(selected === -1 ? "Time's up!" : isCorrect ? "That's right!" : "Not quite.");
+      const nextLabel = t(unlimited ? "Keep going" : questionIndex + 1 === questions.length ? "See results" : "Next question");
+      feedback.innerHTML = `<span><strong>${message}</strong> ${question[4]}</span><button id="next-button">${nextLabel} →</button>`;
       $("#next-button").addEventListener("click", () => {
         questionIndex += 1;
         if (!unlimited && questionIndex >= questions.length) finishSession();
         else renderQuestion();
       });
+    }
+    function refreshQuizLanguage() {
+      if (!$("#quiz-view").classList.contains("active") || $("#result-content").hidden === false) return;
+      const question = questions[questionIndex];
+      if (!question) return;
+      const total = questions.length;
+      $("#question-count").textContent = unlimited
+        ? t("Question {current} · Endless", { current: questionIndex + 1 })
+        : t("Question {current} of {total}", { current: questionIndex + 1, total });
+      const level = t(currentLevel().split(" · ")[0]);
+      const categoryLabel = question[5] ? t(japaneseCategoryNames[question[5]] || question[5]) : "";
+      const trackLabel = t(trackNames[track]);
+      $("#quiz-track-label").textContent = track === "programming"
+        ? `${trackLabel} · ${codingSelect.value} · ${level}`
+        : `${trackLabel} · ${level}${track === "japanese" ? ` · ${categoryLabel}` : ""}`;
+      $("#question-tag").textContent = track === "japanese"
+        ? `${categoryLabel} · ${level}`
+        : track === "programming" ? codingSelect.value.toUpperCase() : `${trackLabel.toUpperCase()} ${t("Practice").toUpperCase()}`;
+      $("#question-instruction").textContent = t(question[1]);
+      if (answered && selectedAnswer !== null) renderFeedback(selectedAnswer);
     }
     function finishSession() {
       clearInterval(timerId);
@@ -318,11 +375,13 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
       const result = $("#result-content");
       result.hidden = false;
       const percent = Math.round((score / answeredCount) * 100);
-      const headline = percent === 100 ? "Perfect session!" : percent >= 70 ? "Lovely progress!" : "You're building momentum!";
+      const headline = t(percent === 100 ? "Perfect session!" : percent >= 70 ? "Lovely progress!" : "You're building momentum!");
       const exhaustedNote = questionPoolExhausted
-        ? "<p>You've completed all unique questions for this selection. Choose another level or track for more.</p>"
+        ? `<p>${t("You've completed all unique questions for this selection. Choose another level or track for more.")}</p>`
         : "";
-      result.innerHTML = `<div class="result-icon">${percent >= 70 ? "🎉" : "🌱"}</div><h2>${headline}</h2><p>You completed ${answeredCount} ${trackNames[track]} questions.</p><div class="result-score">${score}<small> / ${answeredCount} correct</small></div>${exhaustedNote}<p>${percent >= 70 ? "Keep showing up and your skills will keep growing." : "Every question is a chance to learn something new."}</p><div class="result-actions"><button class="secondary" id="home-button">Back to home</button><button class="primary" id="again-button">Practice again&nbsp; →</button></div>`;
+      const completed = t("You completed {count} {track} questions.", { count: answeredCount, track: t(trackNames[track]) });
+      const encouragement = t(percent >= 70 ? "Keep showing up and your skills will keep growing." : "Every question is a chance to learn something new.");
+      result.innerHTML = `<div class="result-icon">${percent >= 70 ? "🎉" : "🌱"}</div><h2>${headline}</h2><p>${completed}</p><div class="result-score">${score}<small> / ${answeredCount} <span>${t("correct")}</span></small></div>${exhaustedNote}<p>${encouragement}</p><div class="result-actions"><button class="secondary" id="home-button">${t("Back to home")}</button><button class="primary" id="again-button">${t("Practice again →")}</button></div>`;
       $("#home-button").addEventListener("click", () => { switchView("home"); refreshStats(); });
       $("#again-button").addEventListener("click", startSession);
       saveResult(score, sessionAnswers);
@@ -350,7 +409,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
       data.lastDate = today;
       const total = answeredCount;
       const focus = track === "japanese"
-        ? japaneseCategory.options[japaneseCategory.selectedIndex].text
+        ? japaneseCategoryNames[japaneseCategory.value]
         : track === "programming" ? codingSelect.value : "General practice";
       data.history.unshift({
         completedAt: new Date().toISOString(),
@@ -372,7 +431,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
       $("#streak-count").textContent = data.streak || 0;
       const doneToday = data.lastDate === new Date().toLocaleDateString("en-CA");
       $("#daily-progress").style.width = doneToday ? "100%" : "0%";
-      $("#daily-label").textContent = doneToday ? "1 of 1 session" : "0 of 1 session";
+      $("#daily-label").textContent = t("{count} of 1 session", { count: doneToday ? 1 : 0 });
       renderHistory(data.history || []);
       renderInsights(data.focusTotals || {});
     }
@@ -382,7 +441,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
       if (!history.length) {
         const empty = document.createElement("p");
         empty.className = "history-empty";
-        empty.textContent = "Completed sessions will appear here.";
+        empty.textContent = t("Completed sessions will appear here.");
         container.append(empty);
         return;
       }
@@ -392,14 +451,17 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
         const info = document.createElement("div");
         const title = document.createElement("div");
         title.className = "history-title";
-        title.textContent = `${session.track} · ${session.focus}`;
+        title.textContent = t("{track} · {focus}", {
+          track: t(session.track),
+          focus: translateFocusName(session.focus)
+        });
         const meta = document.createElement("div");
         meta.className = "history-meta";
-        meta.textContent = `${session.level} · ${new Date(session.completedAt).toLocaleString()}`;
+        meta.textContent = `${translateLevel(session.level)} · ${new Date(session.completedAt).toLocaleString(window.SkillLabI18n.getLocale())}`;
         info.append(title, meta);
         const scoreLabel = document.createElement("span");
         scoreLabel.className = "history-score";
-        scoreLabel.textContent = `${session.correct} / ${session.total} correct`;
+        scoreLabel.textContent = t("{correct} / {total} correct", { correct: session.correct, total: session.total });
         const accuracy = document.createElement("span");
         accuracy.className = "history-accuracy";
         accuracy.textContent = `${session.accuracy}%`;
@@ -427,7 +489,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
       if (!topics.length) {
         const empty = document.createElement("p");
         empty.className = "insight-empty";
-        empty.textContent = emptyMessage;
+        empty.textContent = t(emptyMessage);
         container.append(empty);
         return;
       }
@@ -437,10 +499,10 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
         const details = document.createElement("div");
         const name = document.createElement("div");
         name.className = "insight-name";
-        name.textContent = topic.name;
+        name.textContent = translateFocusName(topic.name);
         const attempts = document.createElement("div");
         attempts.className = "insight-detail";
-        attempts.textContent = `${topic.correct} correct of ${topic.attempts} answers`;
+        attempts.textContent = t("{correct} correct of {total} answers", { correct: topic.correct, total: topic.attempts });
         details.append(name, attempts);
         const rate = document.createElement("span");
         rate.className = `insight-rate ${id === "strength-list" ? "strength-rate" : "focus-rate"}`;
@@ -449,51 +511,77 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, 
         container.append(row);
       });
     }
+    function translateFocusName(name) {
+      const [trackName, category] = name.split(" · ");
+      if (trackName === "Japanese" && category) {
+        const categoryName = japaneseCategoryNames[category.toLowerCase()] || category;
+        return t("Japanese · {category}", { category: t(categoryName) });
+      }
+      return t(name);
+    }
+    function translateLevel(level) {
+      return level.split(" · ").map((part) => t(part)).join(" · ");
+    }
     function updateProfile() {
       const email = sessionStorage.getItem("skilllab-user-email") || "";
-      const displayName = sessionStorage.getItem("skilllab-user-name") || email.split("@")[0] || "Learner";
+      const displayName = sessionStorage.getItem("skilllab-user-name") || email.split("@")[0] || t("Learner");
       $("#profile-name").textContent = displayName;
       $("#profile-email").textContent = email;
       $("#profile-initial").textContent = displayName.charAt(0).toUpperCase();
     }
     let authMode = "signin";
-    function setAuthMode(mode) {
+    function setAuthMode(mode, clearMessage, preserveInput) {
       authMode = mode;
       const registering = mode === "register";
-      $("#login-eyebrow").textContent = registering ? "CREATE YOUR PROFILE" : "WELCOME BACK";
-      $("#login-title").textContent = registering ? "Join SkillLab" : "Sign in to SkillLab";
+      $("#login-eyebrow").textContent = t(registering ? "CREATE YOUR PROFILE" : "WELCOME BACK");
+      $("#login-title").textContent = t(registering ? "Join SkillLab" : "Sign in to SkillLab");
       $("#login-subtitle").textContent = registering
-        ? "Create a profile saved only in this browser."
-        : "Use your local profile to continue practicing.";
+        ? t("Create a profile saved only in this browser.")
+        : t("Use your local profile to continue practicing.");
       $("#registration-fields").hidden = !registering;
       $("#password-field").hidden = registering;
       $("#forgot-password").hidden = registering;
       $("#register-name").required = registering;
       $("#login-password").required = !registering;
-      $("#login-password").value = "";
-      $("#login-submit").textContent = registering ? "Create local profile" : "Continue to SkillLab  →";
+      if (!preserveInput) $("#login-password").value = "";
+      $("#login-submit").textContent = t(registering ? "Create local profile" : "Continue to SkillLab →");
       $("#auth-mode-toggle").textContent = registering
-        ? "Already have a profile? Sign in"
-        : "New here? Create a local profile";
+        ? t("Already have a profile? Sign in")
+        : t("New here? Create a local profile");
       $("#login-disclaimer").textContent = registering
-        ? "Local demo only: your profile stays in this browser. No password is collected or stored, and this is not a secure online account."
-        : "Local demo only: this app has no authentication server. Any valid email and non-empty password can enter; passwords are never saved or verified.";
-      $("#auth-message").hidden = true;
-      $("#auth-message").textContent = "";
+        ? t("Local demo only: your profile stays in this browser. No password is collected or stored, and this is not a secure online account.")
+        : t("Local demo only: this app has no authentication server. Any valid email and non-empty password can enter; passwords are never saved or verified.");
+      if (clearMessage !== false) {
+        $("#auth-message").hidden = true;
+        $("#auth-message").textContent = "";
+      }
     }
     function showAuthError(message) {
-      $("#auth-message").textContent = message;
+      $("#auth-message").textContent = t(message);
       $("#auth-message").classList.remove("info");
       $("#auth-message").hidden = false;
     }
     function showAuthInfo(message) {
-      $("#auth-message").textContent = message;
+      $("#auth-message").textContent = t(message);
       $("#auth-message").classList.add("info");
       $("#auth-message").hidden = false;
     }
     function localProfileKey(email) {
       return `skilllab-profile:${email}`;
     }
+    document.addEventListener("skilllab-language-change", () => {
+      const selectedLevel = currentLevel();
+      fillLevels();
+      if (Array.from(levelSelect.options).some((option) => option.value === selectedLevel)) {
+        levelSelect.value = selectedLevel;
+      }
+      updateSummary();
+      setPace(pace);
+      setAuthMode(authMode, false, true);
+      updateProfile();
+      refreshStats();
+      refreshQuizLanguage();
+    });
     document.querySelectorAll(".track").forEach((button) => button.addEventListener("click", () => setTrack(button.dataset.track)));
     document.querySelectorAll(".pace").forEach((button) => button.addEventListener("click", () => setPace(button.dataset.pace)));
     levelSelect.addEventListener("change", updateSummary);

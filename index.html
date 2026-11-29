@@ -25,6 +25,8 @@
       <div class="login-aside-footer">LANGUAGES &nbsp;·&nbsp; CODE &nbsp;·&nbsp; PROGRESS</div>
     </div>
     <div class="login-main">
+      <label class="sr-only" for="login-language">Language</label>
+      <select class="ui-language-select login-language" id="login-language" aria-label="Language"></select>
       <form class="login-card" id="login-form">
         <div class="eyebrow" id="login-eyebrow">WELCOME BACK</div>
         <h2 id="login-title">Sign in to SkillLab</h2>
@@ -70,6 +72,8 @@
         <div class="header-right">
           <span class="local-pill">READY TO PRACTICE</span>
           <span class="streak">✳ <span id="streak-count">0</span> day streak</span>
+          <label class="sr-only" for="app-language">Language</label>
+          <select class="ui-language-select app-language" id="app-language" aria-label="Language"></select>
           <button class="return-home-button" id="return-home-button" type="button" aria-label="Return to Practice Lab" title="Return to Practice Lab" hidden>↩ Home</button>
           <button class="install-button" id="install-button" type="button">Install app</button>
           <button class="top-sign-out" id="sign-out-button" type="button">Sign out</button>
@@ -261,6 +265,7 @@
     <p class="install-note">Install is available when SkillLab is opened from a secure website (HTTPS) or localhost.</p>
     <button class="primary" id="close-install-help" type="button">Got it</button>
   </dialog>
+  <script src="i18n.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
