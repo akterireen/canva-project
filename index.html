@@ -122,7 +122,10 @@
                   <option value="kanji">Kanji</option>
                   <option value="grammar">Grammar</option>
                   <option value="vocabulary">Vocabulary</option>
+                  <option value="reading">Reading</option>
+                  <option value="listening">Listening</option>
                 </select></div>
+                <a class="resource-link" href="https://www.jlpt.jp/e/samples/forlearners.html" target="_blank" rel="noopener noreferrer">Official JLPT sample questions ↗</a>
               </div>
               <div class="field" id="language-field">
                 <label for="coding-select">Language / technology</label>
@@ -227,10 +230,18 @@
             <div class="timer" id="timer">20s</div>
           </div>
           <div id="question-content">
+            <section class="reading-passage" id="reading-passage" aria-label="Reading passage" hidden>
+              <div class="eyebrow">READING PASSAGE</div>
+              <p id="reading-passage-text"></p>
+            </section>
             <div class="question-area">
               <span class="question-tag" id="question-tag">VOCABULARY</span>
               <h2 id="question-text"></h2>
               <p id="question-instruction">Choose the best answer</p>
+            </div>
+            <div class="listening-control" id="listening-control" hidden>
+              <button class="listen-button" id="listen-button" type="button" hidden>▶ Play audio</button>
+              <p class="listening-status" id="listening-status" aria-live="polite" hidden></p>
             </div>
             <div class="answers" id="answers"></div>
             <div class="feedback" id="feedback" aria-live="polite"></div>

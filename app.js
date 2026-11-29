@@ -1,4 +1,4 @@
-const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank } = window.SkillLabData;
+const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, japaneseReadingBank, japaneseListeningBank } = window.SkillLabData;
     const trackNames = { japanese: "Japanese", english: "English", programming: "Technology" };
     const paceSeconds = { slow: 30, medium: 20, fast: 10 };
     const paceHints = {
@@ -12,6 +12,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
     let sessionQuestionPrompts = new Set();
     let lastQuestionCategory = "";
     let questionPoolExhausted = false;
+    let currentListeningScript = "";
     let questionIndex = 0;
     let score = 0;
     let answeredCount = 0;
@@ -77,6 +78,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       const inQuiz = $("#quiz-view").classList.contains("active");
       const showingResults = !$("#result-content").hidden;
       if (inQuiz && !showingResults) {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         if (unlimited && answeredCount > 0) finishSession();
         else {
           clearInterval(timerId);
@@ -94,6 +96,12 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       return unseen.length ? randomItem(unseen) : null;
     }
     function getJapaneseQuestions(category, level) {
+      const comprehensionBank = category === "reading"
+        ? japaneseReadingBank
+        : category === "listening" ? japaneseListeningBank : null;
+      if (comprehensionBank) {
+        return comprehensionBank[level].map((question) => [...question.slice(0, 5), category, question[5]]);
+      }
       if (category === "grammar") {
         return japaneseGrammarBank[level].map((question) => [...question, category]);
       }
@@ -142,7 +150,8 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
         question = chooseQuestion(source);
       }
       if (!question) return null;
-      const nextQuestion = [question[0], question[1], question[2].slice(), question[3], question[4], question[5]];
+      const nextQuestion = question.slice();
+      nextQuestion[2] = question[2].slice();
       sessionQuestionPrompts.add(nextQuestion[0]);
       lastQuestionCategory = nextQuestion[5] || "";
       return nextQuestion;
@@ -199,6 +208,15 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       const progress = unlimited ? ((questionIndex % 10) + 1) * 10 : (questionIndex / total) * 100;
       $("#quiz-progress-fill").style.width = `${progress}%`;
       $("#question-tag").textContent = track === "japanese" ? `${categoryLabel} · ${level}` : track === "programming" ? codingSelect.value.toUpperCase() : track.toUpperCase() + " PRACTICE";
+      const isReading = question[5] === "reading";
+      const isListening = question[5] === "listening";
+      $("#reading-passage").hidden = !isReading;
+      $("#reading-passage-text").textContent = isReading ? question[6] : "";
+      $("#listening-control").hidden = !isListening;
+      $("#listen-button").hidden = !isListening;
+      $("#listening-status").hidden = !isListening;
+      $("#listening-status").textContent = isListening ? "Tap play to hear the conversation. You can replay it." : "";
+      currentListeningScript = isListening ? question[6] : "";
       $("#question-text").textContent = question[0];
       $("#question-instruction").textContent = question[1];
       $("#feedback").className = "feedback";
@@ -220,6 +238,31 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       });
       startTimer();
     }
+    function playListeningAudio() {
+      if (!currentListeningScript) return;
+      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+        $("#listening-status").textContent = "Japanese audio playback is not supported in this browser.";
+        return;
+      }
+      const synthesis = window.speechSynthesis;
+      try {
+        synthesis.cancel();
+        const utterance = new window.SpeechSynthesisUtterance(currentListeningScript);
+        utterance.lang = "ja-JP";
+        utterance.rate = 0.85;
+        utterance.onstart = () => { $("#listening-status").textContent = "Playing audio…"; };
+        utterance.onend = () => { $("#listening-status").textContent = "Audio finished. Replay it if you want to listen again."; };
+        utterance.onerror = (event) => {
+          console.error("Unable to play the Japanese listening audio.", event.error || event);
+          $("#listening-status").textContent = "Audio could not be played. Try a browser with Japanese speech support.";
+        };
+        synthesis.speak(utterance);
+        $("#listening-status").textContent = "Playing audio…";
+      } catch (error) {
+        console.error("Unable to start Japanese listening audio.", error);
+        $("#listening-status").textContent = "Audio could not be played. Try a browser with Japanese speech support.";
+      }
+    }
     function startTimer() {
       secondsLeft = paceSeconds[pace];
       updateTimer();
@@ -237,6 +280,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
       if (answered) return;
       answered = true;
       clearInterval(timerId);
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       const question = questions[questionIndex];
       const isCorrect = selected === question[3];
       if (isCorrect) score += 1;
@@ -457,6 +501,7 @@ const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank }
     japaneseCategory.addEventListener("change", updateSummary);
     $("#count-select").addEventListener("change", updateSummary);
     $("#start-button").addEventListener("click", startSession);
+    $("#listen-button").addEventListener("click", playListeningAudio);
     $("#login-form").addEventListener("submit", (event) => {
       event.preventDefault();
       const email = $("#login-email").value.trim().toLowerCase();
