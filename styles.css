@@ -594,6 +594,9 @@
     .lesson-points { display: grid; gap: 11px; margin: 20px 0; padding: 0; list-style: none; }
     .lesson-points li { position: relative; padding: 13px 15px 13px 42px; color: #39354f; background: #f6f7ff; border: 1px solid #e5e7f7; border-radius: 12px; font-size: 14px; line-height: 1.75; }
     .lesson-points li::before { content: "✦"; position: absolute; left: 16px; top: 14px; color: #7862d5; }
+    .lesson-content-label { display: block; margin-bottom: 3px; color: #5549a5; font-size: 11px; font-weight: 850; letter-spacing: .4px; text-transform: uppercase; }
+    .lesson-content-text { display: block; }
+    .lesson-code { overflow-x: auto; margin: 10px 0 0; padding: 12px 14px; color: #e9e9ff; background: #292641; border-radius: 9px; font: 12px/1.65 Consolas, "Courier New", monospace; white-space: pre; }
     .lesson-status { min-height: 20px; margin: 0 0 10px; color: #35744a; font-size: 12px; line-height: 1.5; }
     .lesson-study-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 9px; }
     .lesson-study-actions .secondary, .lesson-study-actions .primary { min-height: 42px; font-size: 12px; }

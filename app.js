@@ -716,7 +716,23 @@ const t = window.SkillLabI18n.t;
       points.replaceChildren();
       lesson.content.forEach((content) => {
         const point = document.createElement("li");
-        point.textContent = content;
+        if (typeof content === "string") {
+          point.textContent = content;
+        } else {
+          const label = document.createElement("span");
+          label.className = "lesson-content-label";
+          label.textContent = t(content.label);
+          const text = document.createElement("span");
+          text.className = "lesson-content-text";
+          text.textContent = content.text;
+          point.append(label, text);
+          if (content.code) {
+            const code = document.createElement("pre");
+            code.className = "lesson-code";
+            code.textContent = content.code;
+            point.append(code);
+          }
+        }
         points.append(point);
       });
       const done = completedLessons.has(lesson.id);
