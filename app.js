@@ -1,13 +1,28 @@
-const { levelOptions, bank, codingBanks, japaneseWordBank, japaneseGrammarBank, japaneseReadingBank, japaneseListeningBank } = window.SkillLabData;
+const {
+  levelOptions,
+  bank,
+  codingBanks,
+  japaneseWordBank,
+  japaneseGrammarBank,
+  japaneseReadingBank,
+  japaneseListeningBank,
+  ieltsQuestionBank,
+  learningLessons
+} = window.SkillLabData;
 const t = window.SkillLabI18n.t;
-    const trackNames = { japanese: "Japanese", english: "English", programming: "Technology" };
+    const trackNames = { japanese: "Japanese", english: "IELTS English", programming: "Technology" };
+    const learningCourseNames = { japanese: "JLPT Japanese", english: "IELTS English", programming: "Technology" };
     const japaneseCategoryNames = {
       mixed: "Mixed practice",
       kanji: "Kanji",
       grammar: "Grammar",
       vocabulary: "Vocabulary",
       reading: "Reading",
-      listening: "Listening"
+      listening: "Listening",
+      exam: "Exam strategies",
+      writing: "Writing",
+      speaking: "Speaking",
+      technology: "Technology"
     };
     const paceSeconds = { slow: 30, medium: 20, fast: 10 };
     const paceHints = {
@@ -22,6 +37,10 @@ const t = window.SkillLabI18n.t;
     let lastQuestionCategory = "";
     let questionPoolExhausted = false;
     let currentListeningScript = "";
+    let currentListeningLanguage = "ja-JP";
+    let activeLessonCourse = "japanese";
+    let activeLesson = null;
+    let completedLessons = new Set();
     let questionIndex = 0;
     let score = 0;
     let answeredCount = 0;
@@ -36,6 +55,7 @@ const t = window.SkillLabI18n.t;
     const levelSelect = $("#level-select");
     const codingSelect = $("#coding-select");
     const japaneseCategory = $("#japanese-category");
+    const englishCategory = $("#english-category");
 
     function currentLevel() { return levelSelect.value; }
     function levelGroup() {
@@ -55,6 +75,8 @@ const t = window.SkillLabI18n.t;
       });
       $("#language-field").style.display = track === "programming" ? "" : "none";
       $("#japanese-category-field").style.display = track === "japanese" ? "" : "none";
+      $("#english-category-field").hidden = track !== "english";
+      $("#jlpt-resource-link").hidden = track !== "japanese";
       updateSummary();
     }
     function updateSummary() {
@@ -62,7 +84,8 @@ const t = window.SkillLabI18n.t;
       const level = t(currentLevel().split(" · ")[0]);
       const count = $("#count-select").value;
       const sessionLength = count === "unlimited" ? t("Unlimited practice") : t("{count} questions", { count });
-      const category = track === "japanese" ? t(japaneseCategoryNames[japaneseCategory.value]) : "";
+      const selectedCategory = track === "japanese" ? japaneseCategory.value : track === "english" ? englishCategory.value : "";
+      const category = selectedCategory ? t(japaneseCategoryNames[selectedCategory]) : "";
       $("#summary-text").textContent = track === "programming"
         ? t("{track} · {technology} · {level} · {sessionLength}", {
           track: t(trackNames[track]), technology: codingSelect.value, level, sessionLength
@@ -161,14 +184,33 @@ const t = window.SkillLabI18n.t;
       const selectedSet = randomItem(otherCategorySets.length ? otherCategorySets : unseenSets);
       return chooseQuestion(selectedSet.questions);
     }
+    function getIELTSQuestion() {
+      const selectedCategory = englishCategory.value;
+      const categories = selectedCategory === "mixed"
+        ? ["vocabulary", "grammar", "reading", "listening", "exam"]
+        : [selectedCategory];
+      const candidateSets = categories.map((category) => ({
+        category,
+        questions: ieltsQuestionBank[levelGroup()][category]
+      }));
+      const unseenSets = candidateSets.filter(({ questions: candidates }) =>
+        candidates && candidates.some((question) => !sessionQuestionPrompts.has(question[0]))
+      );
+      if (!unseenSets.length) return null;
+      const otherCategorySets = unseenSets.filter(({ category }) => category !== lastQuestionCategory);
+      const selectedSet = randomItem(otherCategorySets.length ? otherCategorySets : unseenSets);
+      return chooseQuestion(selectedSet.questions);
+    }
     function getNextQuestion() {
       let question;
       if (track === "japanese") {
         question = getJapaneseQuestion();
+      } else if (track === "english") {
+        question = getIELTSQuestion();
       } else {
-        const source = track === "programming" && codingBanks[codingSelect.value]
+        const source = codingBanks[codingSelect.value]
           ? codingBanks[codingSelect.value][levelGroup()]
-          : bank[track][levelGroup()];
+          : bank.english[levelGroup()];
         question = chooseQuestion(source);
       }
       if (!question) return null;
@@ -247,6 +289,7 @@ const t = window.SkillLabI18n.t;
       $("#listening-status").hidden = !isListening;
       $("#listening-status").textContent = isListening ? t("Tap play to hear the conversation. You can replay it.") : "";
       currentListeningScript = isListening ? question[6] : "";
+      currentListeningLanguage = track === "english" ? "en-GB" : "ja-JP";
       $("#question-text").textContent = question[0];
       $("#question-instruction").textContent = t(question[1]);
       $("#feedback").className = "feedback";
@@ -271,26 +314,26 @@ const t = window.SkillLabI18n.t;
     function playListeningAudio() {
       if (!currentListeningScript) return;
       if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
-        $("#listening-status").textContent = t("Japanese audio playback is not supported in this browser.");
+        $("#listening-status").textContent = t("Audio playback is not supported in this browser.");
         return;
       }
       const synthesis = window.speechSynthesis;
       try {
         synthesis.cancel();
         const utterance = new window.SpeechSynthesisUtterance(currentListeningScript);
-        utterance.lang = "ja-JP";
+        utterance.lang = currentListeningLanguage;
         utterance.rate = 0.85;
         utterance.onstart = () => { $("#listening-status").textContent = t("Playing audio…"); };
         utterance.onend = () => { $("#listening-status").textContent = t("Audio finished. Replay it if you want to listen again."); };
         utterance.onerror = (event) => {
-          console.error("Unable to play the Japanese listening audio.", event.error || event);
-          $("#listening-status").textContent = t("Audio could not be played. Try a browser with Japanese speech support.");
+          console.error("Unable to play the listening audio.", event.error || event);
+          $("#listening-status").textContent = t("Audio could not be played. Try another browser.");
         };
         synthesis.speak(utterance);
         $("#listening-status").textContent = t("Playing audio…");
       } catch (error) {
-        console.error("Unable to start Japanese listening audio.", error);
-        $("#listening-status").textContent = t("Audio could not be played. Try a browser with Japanese speech support.");
+        console.error("Unable to start listening audio.", error);
+        $("#listening-status").textContent = t("Audio could not be played. Try another browser.");
       }
     }
     function startTimer() {
@@ -317,7 +360,8 @@ const t = window.SkillLabI18n.t;
       answeredCount += 1;
       const focus = track === "japanese"
         ? `Japanese · ${japaneseCategoryNames[question[5]] || "Mixed practice"}`
-        : track === "programming" ? codingSelect.value : "English";
+        : track === "english" ? `IELTS English · ${japaneseCategoryNames[question[5]] || "Mixed practice"}`
+          : codingSelect.value;
       sessionAnswers.push({ focus, correct: isCorrect });
       document.querySelectorAll(".answer").forEach((button) => {
         const index = Number(button.dataset.answer);
@@ -410,7 +454,8 @@ const t = window.SkillLabI18n.t;
       const total = answeredCount;
       const focus = track === "japanese"
         ? japaneseCategoryNames[japaneseCategory.value]
-        : track === "programming" ? codingSelect.value : "General practice";
+        : track === "english" ? `IELTS English · ${japaneseCategoryNames[englishCategory.value]}`
+          : codingSelect.value;
       data.history.unshift({
         completedAt: new Date().toISOString(),
         track: trackNames[track],
@@ -513,9 +558,9 @@ const t = window.SkillLabI18n.t;
     }
     function translateFocusName(name) {
       const [trackName, category] = name.split(" · ");
-      if (trackName === "Japanese" && category) {
+      if ((trackName === "Japanese" || trackName === "IELTS English") && category) {
         const categoryName = japaneseCategoryNames[category.toLowerCase()] || category;
-        return t("Japanese · {category}", { category: t(categoryName) });
+        return t("{track} · {category}", { track: t(trackName), category: t(categoryName) });
       }
       return t(name);
     }
@@ -569,6 +614,146 @@ const t = window.SkillLabI18n.t;
     function localProfileKey(email) {
       return `skilllab-profile:${email}`;
     }
+    function lessonProgressKey() {
+      const email = sessionStorage.getItem("skilllab-user-email") || "guest";
+      return `skilllab-lessons:${email.toLowerCase()}`;
+    }
+    function readLessonProgress() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(lessonProgressKey()) || "[]");
+        if (!Array.isArray(saved) || saved.some((id) => typeof id !== "string")) {
+          throw new Error("Saved lesson progress has an unexpected format.");
+        }
+        return new Set(saved);
+      } catch (error) {
+        console.error("Unable to read saved lesson progress.", error);
+        $("#lesson-status").textContent = t("Lesson progress could not be loaded from this browser.");
+        return new Set();
+      }
+    }
+    function openLessons(course) {
+      const previousLevel = currentLevel();
+      setTrack(course);
+      if (Array.from(levelSelect.options).some((option) => option.value === previousLevel)) {
+        levelSelect.value = previousLevel;
+        updateSummary();
+      }
+      activeLessonCourse = course;
+      activeLesson = null;
+      completedLessons = readLessonProgress();
+      $("#lessons-dialog").showModal();
+      renderLessonsDialog();
+    }
+    function renderLessonsDialog() {
+      const isStudying = Boolean(activeLesson);
+      $("#lesson-catalog").hidden = isStudying;
+      $("#lesson-study").hidden = !isStudying;
+      $("#lessons-eyebrow").textContent = t("LEARNING PATH");
+      $("#lessons-title").textContent = isStudying
+        ? t("Your lesson")
+        : t("{course} lessons", { course: t(learningCourseNames[activeLessonCourse]) });
+      const levelLabel = activeLessonCourse === "japanese"
+        ? currentLevel().slice(0, 2)
+        : t(currentLevel().split(" · ")[0]);
+      $("#lessons-subtitle").textContent = isStudying
+        ? ""
+        : t("Choose a short lesson for {level}.", { level: levelLabel });
+      if (isStudying) renderLessonStudy();
+      else renderLessonCatalog();
+    }
+    function renderLessonCatalog() {
+      const catalog = $("#lesson-catalog");
+      catalog.replaceChildren();
+      const lessons = learningLessons[activeLessonCourse].filter((lesson) =>
+        activeLessonCourse === "japanese"
+          ? lesson.level === currentLevel().slice(0, 2)
+          : lesson.levelGroup === levelGroup()
+      );
+      const completedCount = lessons.filter((lesson) => completedLessons.has(lesson.id)).length;
+      const progress = document.createElement("p");
+      progress.className = "lesson-progress-label";
+      progress.textContent = t("{done} of {total} lessons completed", {
+        done: completedCount,
+        total: lessons.length
+      });
+      catalog.append(progress);
+      lessons.forEach((lesson) => {
+        const button = document.createElement("button");
+        button.className = "lesson-entry";
+        button.type = "button";
+        button.addEventListener("click", () => {
+          activeLesson = lesson;
+          renderLessonsDialog();
+        });
+        const marker = document.createElement("span");
+        marker.className = `lesson-entry-icon ${completedLessons.has(lesson.id) ? "is-complete" : ""}`;
+        marker.textContent = completedLessons.has(lesson.id) ? "✓" : "✦";
+        const content = document.createElement("span");
+        content.className = "lesson-entry-copy";
+        const category = document.createElement("span");
+        category.className = "lesson-entry-category";
+        category.textContent = t(japaneseCategoryNames[lesson.category]);
+        const title = document.createElement("span");
+        title.className = "lesson-entry-title";
+        title.textContent = lesson.title;
+        const summary = document.createElement("span");
+        summary.className = "lesson-entry-summary";
+        summary.textContent = lesson.summary;
+        content.append(category, title, summary);
+        const arrow = document.createElement("span");
+        arrow.className = "lesson-entry-arrow";
+        arrow.textContent = "→";
+        button.append(marker, content, arrow);
+        catalog.append(button);
+      });
+    }
+    function renderLessonStudy() {
+      const lesson = activeLesson;
+      $("#lesson-study-tag").textContent = `${t(japaneseCategoryNames[lesson.category])} · ${lesson.level || t(currentLevel().split(" · ")[0])}`;
+      $("#lesson-study-title").textContent = lesson.title;
+      $("#lesson-study-summary").textContent = lesson.summary;
+      const points = $("#lesson-points");
+      points.replaceChildren();
+      lesson.content.forEach((content) => {
+        const point = document.createElement("li");
+        point.textContent = content;
+        points.append(point);
+      });
+      const done = completedLessons.has(lesson.id);
+      $("#lesson-complete-button").textContent = t(done ? "Completed ✓" : "Mark lesson complete");
+      $("#lesson-complete-button").disabled = done;
+      const canPractice = activeLessonCourse === "programming"
+        || ["grammar", "vocabulary", "reading", "listening", "exam"].includes(lesson.category);
+      $("#lesson-practice-button").hidden = !canPractice;
+      $("#lesson-status").textContent = done ? t("Nice work — this lesson is complete.") : "";
+    }
+    function completeActiveLesson() {
+      const updated = new Set(completedLessons);
+      updated.add(activeLesson.id);
+      try {
+        localStorage.setItem(lessonProgressKey(), JSON.stringify(Array.from(updated)));
+      } catch (error) {
+        console.error("Unable to save lesson progress.", error);
+        $("#lesson-status").textContent = t("Lesson progress could not be saved. Check your browser storage and try again.");
+        return;
+      }
+      completedLessons = updated;
+      renderLessonsDialog();
+    }
+    function practiceActiveLesson() {
+      const lesson = activeLesson;
+      const lessonLevel = currentLevel();
+      setTrack(activeLessonCourse);
+      if (Array.from(levelSelect.options).some((option) => option.value === lessonLevel)) {
+        levelSelect.value = lessonLevel;
+      }
+      if (activeLessonCourse === "japanese") japaneseCategory.value = lesson.category;
+      else if (activeLessonCourse === "english") englishCategory.value = lesson.category;
+      $("#count-select").value = "5";
+      $("#lessons-dialog").close();
+      updateSummary();
+      startSession();
+    }
     document.addEventListener("skilllab-language-change", () => {
       const selectedLevel = currentLevel();
       fillLevels();
@@ -581,12 +766,24 @@ const t = window.SkillLabI18n.t;
       updateProfile();
       refreshStats();
       refreshQuizLanguage();
+      if ($("#lessons-dialog").open) renderLessonsDialog();
     });
     document.querySelectorAll(".track").forEach((button) => button.addEventListener("click", () => setTrack(button.dataset.track)));
+    document.querySelectorAll("[data-open-lessons]").forEach((button) =>
+      button.addEventListener("click", () => openLessons(button.dataset.openLessons))
+    );
+    $("#close-lessons").addEventListener("click", () => $("#lessons-dialog").close());
+    $("#lesson-back").addEventListener("click", () => {
+      activeLesson = null;
+      renderLessonsDialog();
+    });
+    $("#lesson-complete-button").addEventListener("click", completeActiveLesson);
+    $("#lesson-practice-button").addEventListener("click", practiceActiveLesson);
     document.querySelectorAll(".pace").forEach((button) => button.addEventListener("click", () => setPace(button.dataset.pace)));
     levelSelect.addEventListener("change", updateSummary);
     codingSelect.addEventListener("change", updateSummary);
     japaneseCategory.addEventListener("change", updateSummary);
+    englishCategory.addEventListener("change", updateSummary);
     $("#count-select").addEventListener("change", updateSummary);
     $("#start-button").addEventListener("click", startSession);
     $("#listen-button").addEventListener("click", playListeningAudio);
