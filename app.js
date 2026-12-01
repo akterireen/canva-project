@@ -670,6 +670,10 @@ const t = window.SkillLabI18n.t;
           ? lesson.level === currentLevel().slice(0, 2)
           : lesson.levelGroup === levelGroup()
       );
+      if (activeLessonCourse === "japanese") {
+        const categoryOrder = { grammar: 0, vocabulary: 1, kanji: 2, reading: 3, listening: 4 };
+        lessons.sort((a, b) => categoryOrder[a.category] - categoryOrder[b.category]);
+      }
       const completedCount = lessons.filter((lesson) => completedLessons.has(lesson.id)).length;
       const progress = document.createElement("p");
       progress.className = "lesson-progress-label";
