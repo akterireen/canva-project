@@ -1,4 +1,4 @@
-const CACHE_NAME = "skilllab-shell-v10";
+const CACHE_NAME = "skilllab-shell-v11";
 const APP_ASSETS = [
   "./",
   "./index.html",

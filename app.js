@@ -77,6 +77,7 @@ const t = window.SkillLabI18n.t;
       $("#japanese-category-field").style.display = track === "japanese" ? "" : "none";
       $("#english-category-field").hidden = track !== "english";
       $("#jlpt-resource-link").hidden = track !== "japanese";
+      $("#jlpt-resource-note").hidden = track !== "japanese";
       updateSummary();
     }
     function updateSummary() {
