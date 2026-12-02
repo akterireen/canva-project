@@ -119,6 +119,7 @@ const t = window.SkillLabI18n.t;
       $("#return-home-button").hidden = view === "login" || view === "home";
       $("#home-view").classList.toggle("active", view === "home");
       $("#quiz-view").classList.toggle("active", view === "quiz");
+      $("#lesson-page-view").classList.toggle("active", view === "lesson");
     }
     function returnToHome() {
       const inQuiz = $("#quiz-view").classList.contains("active");
@@ -647,21 +648,13 @@ const t = window.SkillLabI18n.t;
       renderLessonsDialog();
     }
     function renderLessonsDialog() {
-      const isStudying = Boolean(activeLesson);
-      $("#lesson-catalog").hidden = isStudying;
-      $("#lesson-study").hidden = !isStudying;
       $("#lessons-eyebrow").textContent = t("LEARNING PATH");
-      $("#lessons-title").textContent = isStudying
-        ? t("Your lesson")
-        : t("{course} lessons", { course: t(learningCourseNames[activeLessonCourse]) });
+      $("#lessons-title").textContent = t("{course} lessons", { course: t(learningCourseNames[activeLessonCourse]) });
       const levelLabel = activeLessonCourse === "japanese"
         ? currentLevel().slice(0, 2)
         : t(currentLevel().split(" · ")[0]);
-      $("#lessons-subtitle").textContent = isStudying
-        ? ""
-        : t("Choose a short lesson for {level}.", { level: levelLabel });
-      if (isStudying) renderLessonStudy();
-      else renderLessonCatalog();
+      $("#lessons-subtitle").textContent = t("Choose a short lesson for {level}.", { level: levelLabel });
+      renderLessonCatalog();
     }
     function renderLessonCatalog() {
       const catalog = $("#lesson-catalog");
@@ -697,8 +690,10 @@ const t = window.SkillLabI18n.t;
         button.type = "button";
         button.addEventListener("click", () => {
           activeLesson = lesson;
-          renderLessonsDialog();
-          $("#lessons-dialog").scrollTop = 0;
+          $("#lessons-dialog").close();
+          renderLessonStudy();
+          switchView("lesson");
+          window.scrollTo(0, 0);
         });
         const marker = document.createElement("span");
         marker.className = `lesson-entry-icon ${completedLessons.has(lesson.id) ? "is-complete" : ""}`;
@@ -833,6 +828,7 @@ const t = window.SkillLabI18n.t;
       refreshStats();
       refreshQuizLanguage();
       if ($("#lessons-dialog").open) renderLessonsDialog();
+      if (activeLesson && $("#lesson-page-view").classList.contains("active")) renderLessonStudy();
     });
     document.querySelectorAll(".track").forEach((button) => button.addEventListener("click", () => setTrack(button.dataset.track)));
     document.querySelectorAll("[data-open-lessons]").forEach((button) =>
@@ -841,7 +837,9 @@ const t = window.SkillLabI18n.t;
     $("#close-lessons").addEventListener("click", () => $("#lessons-dialog").close());
     $("#lesson-back").addEventListener("click", () => {
       activeLesson = null;
+      switchView("home");
       renderLessonsDialog();
+      $("#lessons-dialog").showModal();
     });
     $("#lesson-complete-button").addEventListener("click", completeActiveLesson);
     $("#lesson-practice-button").addEventListener("click", practiceActiveLesson);

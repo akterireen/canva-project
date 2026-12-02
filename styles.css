@@ -588,10 +588,15 @@
     .lesson-entry-summary { color: #625f77; font-size: 12px; line-height: 1.45; }
     .lesson-entry-arrow { color: #6754bf; font-size: 19px; }
     .lesson-category-heading { margin: 12px 0 0; color: #514995; font-size: 13px; font-weight: 850; }
-    .lesson-study { margin-top: 16px; padding-top: 12px; border-top: 1px solid #ece8f4; }
+    .lesson-page-view { padding: 24px clamp(14px, 4vw, 56px); }
+    .lesson-study {
+      max-width: 860px; margin: 0 auto 30px; padding: clamp(20px, 4vw, 36px);
+      color: #39354f; background: #fff; border: 1px solid #e8e3f4; border-radius: 20px;
+      box-shadow: 0 16px 42px #32265c12;
+    }
     .lesson-back { padding: 5px 0; color: #5e51ac; background: none; border: 0; font-size: 12px; font-weight: 750; }
     .lesson-study-tag { display: inline-block; margin-top: 16px; padding: 6px 9px; color: #5345a9; background: #eeeaff; border-radius: 7px; font-size: 10px; font-weight: 800; }
-    .lesson-study h3 { margin: 12px 0 5px; color: #302c49; font-size: 22px; line-height: 1.4; }
+    .lesson-study h1 { margin: 12px 0 5px; color: #302c49; font-size: clamp(24px, 3vw, 34px); line-height: 1.35; }
     .lesson-study-summary { margin: 0; color: #625f77; font-size: 14px; }
     .lesson-points { display: grid; gap: 11px; margin: 20px 0; padding: 0; list-style: none; }
     .lesson-points li { position: relative; padding: 13px 15px 13px 42px; color: #39354f; background: #f6f7ff; border: 1px solid #e5e7f7; border-radius: 12px; font-size: 14px; line-height: 1.75; }
@@ -613,6 +618,8 @@
       .lessons-dialog-head h2 { font-size: 21px; }
       .lesson-entry { padding: 11px; }
       .lesson-entry-title { font-size: 13px; }
+      .lesson-page-view { padding: 14px; }
+      .lesson-study { padding: 19px; }
       .lesson-points li { font-size: 13px; }
       .lesson-study-actions { justify-content: stretch; }
       .lesson-study-actions button { flex: 1 1 150px; }
