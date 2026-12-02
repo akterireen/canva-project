@@ -642,6 +642,7 @@ const t = window.SkillLabI18n.t;
       activeLessonCourse = course;
       activeLesson = null;
       completedLessons = readLessonProgress();
+      switchView("home");
       $("#lessons-dialog").showModal();
       renderLessonsDialog();
     }
@@ -682,13 +683,22 @@ const t = window.SkillLabI18n.t;
         total: lessons.length
       });
       catalog.append(progress);
+      let lastCategory = null;
       lessons.forEach((lesson) => {
+        if (activeLessonCourse === "japanese" && lesson.category !== lastCategory) {
+          const heading = document.createElement("h3");
+          heading.className = "lesson-category-heading";
+          heading.textContent = t(japaneseCategoryNames[lesson.category]);
+          catalog.append(heading);
+          lastCategory = lesson.category;
+        }
         const button = document.createElement("button");
         button.className = "lesson-entry";
         button.type = "button";
         button.addEventListener("click", () => {
           activeLesson = lesson;
           renderLessonsDialog();
+          $("#lessons-dialog").scrollTop = 0;
         });
         const marker = document.createElement("span");
         marker.className = `lesson-entry-icon ${completedLessons.has(lesson.id) ? "is-complete" : ""}`;
@@ -714,6 +724,7 @@ const t = window.SkillLabI18n.t;
     }
     function renderLessonStudy() {
       const lesson = activeLesson;
+      $("#lesson-back").textContent = t("← Back to lessons");
       $("#lesson-study-tag").textContent = `${t(japaneseCategoryNames[lesson.category])} · ${lesson.level || t(currentLevel().split(" · ")[0])}`;
       $("#lesson-study-title").textContent = lesson.title;
       $("#lesson-study-summary").textContent = lesson.summary;
@@ -740,6 +751,40 @@ const t = window.SkillLabI18n.t;
         }
         points.append(point);
       });
+      const audiences = {
+        grammar: {
+          N5: "すべての日本語話者が使う基本文法です。学習者は自己紹介や日常会話で使い、相手との関係に合わせて丁寧さを選びます。",
+          N4: "日常会話や身近な文章で日本語を使う人が使います。予定・経験・条件を説明したい学習者にも役立ちます。",
+          N3: "日常の説明や会話で、理由・伝聞・対比などを表す人が使います。話し言葉と書き言葉の両方で見かけます。",
+          N2: "論説、報告、仕事や学習の説明で、条件や根拠を正確に示す人がよく使います。",
+          N1: "高度な議論や改まった文章で、主張の強さや細かなニュアンスを調整する人が使います。"
+        },
+        vocabulary: {
+          N5: "家族、友人、学校、店などで、毎日の行動や身近な物を伝える人が使います。",
+          N4: "予定、移動、手続きなどを話す人が使います。旅行者や地域で生活する人との会話にも役立ちます。",
+          N3: "社会、意見、変化について会話や文章で説明する人が使います。",
+          N2: "報告、論説、学習や仕事の資料で、抽象的な考えを説明する人が使います。",
+          N1: "専門的・改まった文章で、評価、懸念、論理を正確に表したい人が使います。"
+        },
+        kanji: {
+          N5: "日本語の初級学習者や、日常の案内・予定・基本的な文章を読む人に役立つ漢字です。",
+          N4: "生活、時間、移動に関する表示や文章を読む人に役立つ漢字です。",
+          N3: "社会、調査、変化について書かれた記事や説明を読む人に役立つ漢字です。",
+          N2: "制度、基準、対応などを扱う報告や説明を読む人に役立つ漢字です。",
+          N1: "論説や専門的な文章で、評価や抽象的な概念を読む人に役立つ漢字です。"
+        }
+      };
+      if (activeLessonCourse === "japanese" && audiences[lesson.category]) {
+        const point = document.createElement("li");
+        const label = document.createElement("span");
+        label.className = "lesson-content-label";
+        label.textContent = "使う人";
+        const text = document.createElement("span");
+        text.className = "lesson-content-text";
+        text.textContent = audiences[lesson.category][lesson.level];
+        point.append(label, text);
+        points.append(point);
+      }
       const done = completedLessons.has(lesson.id);
       $("#lesson-complete-button").textContent = t(done ? "Completed ✓" : "Mark lesson complete");
       $("#lesson-complete-button").disabled = done;
@@ -759,7 +804,7 @@ const t = window.SkillLabI18n.t;
         return;
       }
       completedLessons = updated;
-      renderLessonsDialog();
+      renderLessonStudy();
     }
     function practiceActiveLesson() {
       const lesson = activeLesson;
@@ -771,7 +816,7 @@ const t = window.SkillLabI18n.t;
       if (activeLessonCourse === "japanese") japaneseCategory.value = lesson.category;
       else if (activeLessonCourse === "english") englishCategory.value = lesson.category;
       $("#count-select").value = "5";
-      $("#lessons-dialog").close();
+      if ($("#lessons-dialog").open) $("#lessons-dialog").close();
       updateSummary();
       startSession();
     }

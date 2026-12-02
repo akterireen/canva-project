@@ -587,6 +587,7 @@
     .lesson-entry-title { color: #302c49; font-size: 14px; font-weight: 800; line-height: 1.4; }
     .lesson-entry-summary { color: #625f77; font-size: 12px; line-height: 1.45; }
     .lesson-entry-arrow { color: #6754bf; font-size: 19px; }
+    .lesson-category-heading { margin: 12px 0 0; color: #514995; font-size: 13px; font-weight: 850; }
     .lesson-study { margin-top: 16px; padding-top: 12px; border-top: 1px solid #ece8f4; }
     .lesson-back { padding: 5px 0; color: #5e51ac; background: none; border: 0; font-size: 12px; font-weight: 750; }
     .lesson-study-tag { display: inline-block; margin-top: 16px; padding: 6px 9px; color: #5345a9; background: #eeeaff; border-radius: 7px; font-size: 10px; font-weight: 800; }
